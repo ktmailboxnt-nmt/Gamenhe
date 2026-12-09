@@ -35,7 +35,8 @@ File này được Claude Code tự đọc ở mọi phiên (web, desktop, CLI).
 - Chủ dự án gửi ảnh quảng cáo một game nhập vai kiểu "Truyền Kỳ" (góc nhìn chéo từ trên xuống, đánh quái rơi đồ,
   đồ có chỉ số + hiệu ứng như tê liệt, số to, độ hiếm). => ĐÂY LÀ THỂ LOẠI CHỦ DỰ ÁN MUỐN.
   Đã đề xuất game gốc cùng thể loại (KHÔNG sao chép tên/nhân vật/hình của game trong ảnh):
-  xem mục "Đề xuất game nhập vai rơi đồ" (ưu tiên hiện tại). CHƯA làm gì, chờ "làm đi".
+  xem mục "Đề xuất game nhập vai rơi đồ" (ưu tiên hiện tại).
+- Chủ dự án XÁC NHẬN: muốn game "farm rơi đồ" như vậy. Đã bổ sung nhịp rơi đồ + chống đầy túi. CHƯA làm gì, chờ "làm đi".
 
 ## Đề xuất game idle: "Tiệm Phở Nhà Mình" (chưa duyệt)
 - Từ gánh phở vỉa hè lên chuỗi phở toàn cầu. Màn hình dọc, chơi bằng chạm.
@@ -68,5 +69,10 @@ File này được Claude Code tự đọc ở mọi phiên (web, desktop, CLI).
 - 3 lớp nhân vật: Võ Tướng (cận chiến), Pháp Sư (phép diện rộng), Cung Thủ (đánh xa).
 - Hiệu ứng: cột sáng theo màu độ hiếm khi rơi đồ, số sát thương to, rung màn hình, thông báo khi rơi đồ xịn.
 - Hình vẽ bằng code (nhân vật chibi đơn giản + hiệu ứng phát sáng); sau có thể thay bằng ảnh nhân vật thật.
+- Nhịp farm (đã tính): giết ~1 quái/1,5s = 40 quái/phút, mỗi quái 15% rơi đồ = ~6 món/phút.
+  => Tím ~7 phút/món, Cam ~33 phút/món. Trùm (5 phút/lần) chắc chắn rơi 3 món, tối thiểu Hiếm, 1% Tối thượng.
+  Quái còn rơi vàng (để cường hóa) và đá cường hóa (5%).
+- Chống đầy túi: tự phân giải/bán đồ theo độ hiếm chọn sẵn (mặc định trắng + xanh lá), lọc tự nhặt,
+  so sánh nhanh với đồ đang mặc (mũi tên xanh/đỏ, tổng lực chiến), nút "Mặc đồ tốt nhất".
 - Lộ trình: Bản 1 = 1 lớp (Võ Tướng), 2 bản đồ, 6 quái + 1 trùm, rơi đồ 6 độ hiếm, túi đồ, mặc đồ, cường hóa,
   tự đánh, lưu game. Bản 2 = 3 lớp, kỹ năng, thêm bản đồ, hiệu ứng đặc biệt, phân giải đồ. Bản 3 = APK.
