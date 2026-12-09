@@ -52,7 +52,8 @@ File này được Claude Code tự đọc ở mọi phiên (web, desktop, CLI).
   frame=chỉ_số,hướng,x,y,w,h,ox,oy[,ảnh]; hướng 0=W,1=NW,2=N,3=NE,4=E,5=SE,6=S,7=SW; thứ tự lớp áo giáp lấy
   từ engine/hero_layers.txt (dòng thứ (hướng+1)%8); ô nền 192x96; icons.png lưới 64px, 8 cột
   (ví dụ: 98 kiếm, 160-164 bộ giáp tấm, 200-207 nhẫn, 208 đai, 212-215 dây chuyền, 64/65 bình máu/năng lượng, 88 vàng).
-  Chờ chủ dự án góp ý + "làm đi".
+- Chủ dự án muốn thêm NHIỀU SET ĐỒ (đủ bộ kích hoạt tính năng) + vũ khí kết hợp set kích hoạt tính năng mới.
+  Đã đề xuất: xem mục "Đề xuất hệ thống set đồ". Chờ góp ý + "làm đi".
 
 ## Đề xuất game idle: "Tiệm Phở Nhà Mình" (chưa duyệt)
 - Từ gánh phở vỉa hè lên chuỗi phở toàn cầu. Màn hình dọc, chơi bằng chạm.
@@ -92,3 +93,40 @@ File này được Claude Code tự đọc ở mọi phiên (web, desktop, CLI).
   so sánh nhanh với đồ đang mặc (mũi tên xanh/đỏ, tổng lực chiến), nút "Mặc đồ tốt nhất".
 - Lộ trình: Bản 1 = 1 lớp (Võ Tướng), 2 bản đồ, 6 quái + 1 trùm, rơi đồ 6 độ hiếm, túi đồ, mặc đồ, cường hóa,
   tự đánh, lưu game. Bản 2 = 3 lớp, kỹ năng, thêm bản đồ, hiệu ứng đặc biệt, phân giải đồ. Bản 3 = APK.
+
+## Đề xuất hệ thống set đồ (chưa duyệt)
+- Đổi 10 ô trang bị cho khớp hình nhân vật: Vũ khí, Khiên, Mũ, Áo, Găng, Quần, Giày, Dây chuyền, Nhẫn x2
+  (bỏ Đai + 2 Vòng tay của đề xuất cũ). Set giáp = 5 món nhìn thấy trên người (Mũ, Áo, Găng, Quần, Giày).
+- Mốc kích hoạt: 2 / 3 / 5 món. Mặc thêm "Thần binh" đúng set => "Cộng hưởng" (tính năng mới, đổi hiệu ứng kỹ năng).
+  Mỗi set có màu giáp + hào quang riêng (tô màu sẵn bộ hình lúc tải game, không tốn hiệu năng).
+- 8 set giáp:
+  Hắc Thiết (Lv20, thủ): 2 Thủ+10%; 3 Máu+15%; 5 Thành Lũy (máu<30% nhận khiên 30% máu, hồi 60s).
+    + Chiến Chùy Hắc Thiết: phản 20% sát thương; Thành Lũy bật thì choáng quái quanh 2s.
+  Huyết Long (Lv20, hút máu): 2 Công+8%; 3 Hút máu+4%; 5 chí mạng hồi 2% máu, đòn thứ 10 phun máu rồng 300% diện rộng.
+    + Huyết Long Kiếm: máu đầy thì Công+25%; Trảm Nguyệt thành Huyết Nguyệt (gây chảy máu).
+  Lôi Thần (Lv30, tê liệt): 2 Tốc đánh+8%; 3 Tê liệt+6%; 5 đánh mục tiêu tê liệt gọi sét lan 3 mục tiêu 150%.
+    + Thiên Lôi Kiếm: sét lan thêm 3 lần, mỗi lần +20%; Lôi Kích giảm 50% hồi chiêu.
+  Băng Hồn (Lv30, khống chế): 2 Máu+10%; 3 làm chậm 30%; 5 chậm 3 lần => đóng băng 2s, +40% sát thương lên mục tiêu băng.
+    + Băng Phách Kiếm: quái đóng băng chết thì nổ băng 200% diện rộng, đóng băng quái quanh (dây chuyền).
+  Hỏa Ngục (Lv40, diện rộng): 2 ST kỹ năng+8%; 3 đốt 3s; 5 đi để lại vệt lửa.
+    + Viêm Đế Đao: mỗi 8s tự gọi mưa thiên thạch quanh người.
+  Bóng Đêm (Lv40, chí mạng): 2 Chí mạng+5%; 3 Né+8%; 5 sau khi né đòn kế chắc chắn chí mạng x3.
+    + Dạ Ảnh Đao: chí mạng 20% tạo phân thân đánh cùng 5s.
+  Thánh Quang (Lv50, sống sót): 2 hồi 2% máu/5s; 3 giảm ST nhận 10%; 5 chết lần đầu hồi sinh 50% máu (hồi 3 phút).
+    + Thánh Kiếm Quang Minh: mỗi 20s cột sáng 500% lên trùm; hồi sinh kèm nổ ánh sáng.
+  Ma Thần (Lv60, Tối thượng): 2 Công+15%; 3 Máu+15%; 5 nộ đầy hóa Ma Thần 15s (to hơn, Công+60%, đổi hiệu ứng kỹ năng).
+    + Ma Thần Kích: Ma Hóa 25s, mỗi quái hạ khi Ma Hóa +1s.
+- 3 set trang sức (Dây chuyền + 2 Nhẫn): Tài Phú (2: vàng+20%; 3: rơi đồ+15%, đồ hiếm+10%),
+  Chiến Thần (2: chí mạng+5%; 3: ST chí mạng+40%), Trường Sinh (2: máu+8%; 3: hạ quái hồi 1% máu).
+- 4 kết hợp ẩn (người chơi tự khám phá, Thần binh + set KHÁC):
+  Thiên Lôi Kiếm + Băng Hồn = Lôi Băng (sét đánh mục tiêu băng gây vỡ băng x2);
+  Viêm Đế Đao + Băng Hồn = Băng Hỏa (mục tiêu vừa đốt vừa băng nhận +80%);
+  Huyết Long Kiếm + Bóng Đêm = Huyết Ảnh (phân thân hút máu);
+  Thánh Kiếm + Ma Thần = Thiên Ma Hợp Nhất (cực hiếm).
+- Nguồn & nhịp (đã tính): mỗi set gắn với 1 bản đồ/trùm. Trùm 5 phút/lần = 12 lần/giờ, 10% rơi món set => ~1,2 món/giờ.
+  Trùng món phân giải 10 mảnh, 30 mảnh ghép món tùy chọn => đủ 5 món trung bình 8-9 giờ đánh trùm, tệ nhất ~12,5 giờ
+  (~1 tuần nếu chơi 1-2 giờ/ngày). Thần binh: "Hồn Thần binh" rơi 3%/trùm + 60 mảnh để rèn.
+- Cân bằng: món set có chỉ số như Sử thi (3 dòng phụ) nhưng có thưởng bộ; Huyền thoại lẻ có 4 dòng + 1 hiệu ứng
+  => người chơi phải chọn (mặc đủ set hay ghép 3+2 của 2 set hay dùng đồ lẻ). Đủ set + Thần binh mạnh hơn đồ lẻ cùng cấp ~40-60%.
+- Giao diện: tên món có nhãn [Bộ Huyết Long 3/5] màu ngọc lam; chi tiết đồ liệt kê các món đã có/chưa có và
+  thưởng sáng/tối; thông báo lớn "KÍCH HOẠT BỘ ... (5/5)"; màn "Bộ sưu tập set" (đã mở, đã khám phá kết hợp ẩn).
