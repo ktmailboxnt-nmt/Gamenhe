@@ -97,6 +97,10 @@ File này được Claude Code tự đọc ở mọi phiên (web, desktop, CLI).
 ## Đề xuất hệ thống set đồ (chưa duyệt)
 - Đổi 10 ô trang bị cho khớp hình nhân vật: Vũ khí, Khiên, Mũ, Áo, Găng, Quần, Giày, Dây chuyền, Nhẫn x2
   (bỏ Đai + 2 Vòng tay của đề xuất cũ). Set giáp = 5 món nhìn thấy trên người (Mũ, Áo, Găng, Quần, Giày).
+- Hiển thị: mặc món nào hiện món đó trên nhân vật (Mũ, Áo, Găng, Quần, Giày, Vũ khí, Khiên là các lớp hình riêng).
+  Tháo ra thì hiện áo vải mặc định (default_*), không mũ thì hiện tóc (head_short). Trang sức không hiện hình,
+  chỉ thêm hiệu ứng sáng. Bộ hình chỉ có 4 kiểu giáp (vải, da, xích, tấm) + vũ khí: kiếm dài, đại kiếm, dao găm;
+  khiên: buckler, iron_buckler, kite_shield, shield => mỗi set = 1 kiểu giáp + màu riêng (+ hào quang khi đủ bộ).
 - Mốc kích hoạt: 2 / 3 / 5 món. Mặc thêm "Thần binh" đúng set => "Cộng hưởng" (tính năng mới, đổi hiệu ứng kỹ năng).
   Mỗi set có màu giáp + hào quang riêng (tô màu sẵn bộ hình lúc tải game, không tốn hiệu năng).
 - 8 set giáp:
