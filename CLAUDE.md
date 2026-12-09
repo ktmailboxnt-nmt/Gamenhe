@@ -33,5 +33,7 @@ File này được Claude Code tự đọc ở mọi phiên (web, desktop, CLI).
 - Từ gánh phở vỉa hè lên chuỗi phở toàn cầu. Màn hình dọc, chơi bằng chạm.
 - 8 hạng mục kinh doanh. Giá mua thứ n = giá gốc × 1,15^n. Mốc 25/50/100/200 nhân đôi thu nhập.
 - Thuê "quản lý" để hạng mục tự chạy. Thu nhập offline tối đa 8 giờ (tính theo thời điểm lưu).
-- Tái sinh "Truyền nghề": bí quyết gia truyền = floor(sqrt(tổng tiền kiếm được / 1e6)), mỗi bí quyết +2% thu nhập.
+- Tái sinh "Truyền nghề": bí quyết gia truyền = floor(sqrt(tổng tiền kiếm được / 1e6)), mỗi bí quyết +10% thu nhập.
 - Có sự kiện khách VIP, nhiệm vụ hằng ngày, thành tựu. Mục tiêu: lần tái sinh đầu sau khoảng 30–45 phút.
+- Bảng 8 hạng mục (giá gốc → thu nhập/giây): Gánh phở 5→1; Nồi nước dùng 60→6; Quầy quẩy & trà đá 720→40;
+  Quán mặt tiền 8,6K→270; Bếp trung tâm 104K→1,8K; Nhà hàng 1,25M→12K; Chuỗi toàn quốc 15M→80K; Phở xuất khẩu 180M→540K.
