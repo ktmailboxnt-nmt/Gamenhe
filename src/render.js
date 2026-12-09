@@ -19,7 +19,7 @@ const ONCE = { swing: 1, die: 1, hit: 1, shoot: 1, cast: 1 };
 export const ZOOM = 1.3; // phóng to thế giới cho dễ nhìn trên điện thoại
 
 // Hình nhân vật theo đồ đang mặc
-export function heroLooks(eq) {
+export function heroLooks(eq, gender = 'm') {
   const L = { ...DEFAULT_LOOK };
   const tint = {};
   for (const sl of SLOTS) {
@@ -29,6 +29,8 @@ export function heroLooks(eq) {
     if (it.set) tint[layer] = SETS[it.set];
     else if (it.b && BASE[it.b] && BASE[it.b].tint) tint[layer] = { tint: BASE[it.b].tint, dark: BASE[it.b].dark || 1 };
   }
+  // nhân vật nữ: dùng bộ hình f_ (tóc dài thay tóc ngắn)
+  if (gender === 'f') for (const k in L) if (L[k]) L[k] = 'f_' + (L[k] === 'head_short' ? 'head_long' : L[k]);
   return { L, tint };
 }
 export function heroAura(stats, eq) {
@@ -37,12 +39,17 @@ export function heroAura(stats, eq) {
   let set = null, wings = false;
   for (const id in stats.sets) {
     const c = stats.sets[id];
-    if (c.n >= 5) { set = id; if (c.weapon) wings = true; }
+    if (c.n >= 5 && !SETS[id].jewel) { set = id; if (c.weapon) wings = true; }
   }
   return { maxPlus, set, wings };
 }
 export function drawHeroAt(h, looks, aura, x, y, sc = 1, t = 0) {
   const dir = h.dir;
+  if (h.mahoa > 0) {
+    sc *= 1.22;
+    glowCircle(x, y - 60 * sc, 150 * sc, 'rgba(255,20,50,0.45)', 0.9 + 0.1 * Math.sin(t * 8));
+    ring(x, y, 70 * sc + Math.sin(t * 6) * 6, '#ff2244', 4, 0.9);
+  }
   // hào quang + cánh phía sau
   if (aura.set) {
     const col = SETS[aura.set].color;
@@ -60,7 +67,7 @@ export function drawHeroAt(h, looks, aura, x, y, sc = 1, t = 0) {
     if (!key) continue;
     const fr = frameAt(key, an, dir, at, !!ONCE[an]);
     if (!fr) continue;
-    const st = looks.tint[layer];
+    const st = h.shadow ? { tint: '#5b3fa8', dark: 0.45 } : h.mahoa > 0 && layer !== 'main' ? { tint: '#8a0a1e', dark: 0.75 } : looks.tint[layer];
     if (st) drawFrameTint(ctx, fr, x, y, sc, st.tint, st.dark);
     else drawFrameRaw(ctx, fr, x, y, sc);
   }
@@ -128,6 +135,17 @@ export function render(G, ui) {
     }
   }
   if (G.hero.shield > 0) ring(G.hero.x, G.hero.y, 55, '#8fb3ff', 4, 0.9);
+  // vệt lửa Hỏa Ngục
+  if (G.patches.length) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const p of G.patches) {
+      if (!vis(p.x, p.y)) continue;
+      const a = Math.min(1, p.t / 0.8);
+      glowCircle(p.x, p.y - 6, 46, 'rgba(255,110,20,0.55)', a);
+      glowCircle(p.x + Math.sin(G.t * 9 + p.x) * 8, p.y - 18 - (G.t * 40 + p.x) % 20, 16, 'rgba(255,220,120,0.8)', a);
+    }
+    ctx.restore();
+  }
 
   // đồ rơi
   for (const l of G.loot) {
@@ -140,9 +158,10 @@ export function render(G, ui) {
   const h = G.hero;
   for (const d of G.world.decor) if (vis(d.x, d.y, 400)) list.push({ y: d.y, d });
   for (const m of G.monsters) if (vis(m.x, m.y)) list.push({ y: m.y, m });
+  for (const c of G.clones) list.push({ y: c.y, clone: c });
   list.push({ y: h.y, hero: true });
   list.sort((a, b) => a.y - b.y);
-  const looks = heroLooks(G.st.eq), aura = heroAura(G.stats, G.st.eq);
+  const looks = heroLooks(G.st.eq, G.st.gender), aura = heroAura(G.stats, G.st.eq);
   let occluded = false;
   for (const o of list) {
     if (o.d) {
@@ -153,7 +172,12 @@ export function render(G, ui) {
       drawTile(ctx, G.world.set, d.id, d.x, d.y);
       ctx.globalAlpha = 1;
     } else if (o.m) drawMonster(o.m, G);
-    else {
+    else if (o.clone) {
+      const c = o.clone;
+      ctx.globalAlpha = Math.min(0.75, c.t * 2);
+      drawHeroAt({ dir: c.dir, anim: c.anim, at: c.at, swingDur: 0.5, shadow: true }, looks, { maxPlus: 0, set: null, wings: false }, c.x, c.y, 1, G.t);
+      ctx.globalAlpha = 1;
+    } else {
       if (h.invul > 0 && Math.floor(G.t * 10) % 2) ctx.globalAlpha = 0.5;
       drawHeroAt(h, looks, aura, h.x, h.y, 1, G.t);
       ctx.globalAlpha = 1;
@@ -166,9 +190,9 @@ export function render(G, ui) {
   // đạn
   for (const p of G.proj) {
     if (p.kind === 'arrow') {
-      ctx.save(); ctx.strokeStyle = '#e8d6b0'; ctx.lineWidth = 3; ctx.beginPath();
+      ctx.save(); ctx.strokeStyle = p.color || '#e8d6b0'; ctx.lineWidth = 3; ctx.beginPath();
       const a = Math.atan2(p.vy, p.vx); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - Math.cos(a) * 26, p.y - Math.sin(a) * 26); ctx.stroke(); ctx.restore();
-    } else { glowCircle(p.x, p.y, 26, 'rgba(185,140,255,0.9)'); glowCircle(p.x, p.y, 10, 'rgba(255,255,255,0.9)'); }
+    } else { glowCircle(p.x, p.y, 26, p.color ? p.color + 'e6' : 'rgba(185,140,255,0.9)'); glowCircle(p.x, p.y, 10, 'rgba(255,255,255,0.9)'); }
   }
 
   // đạn của nhân vật (vẽ cao hơn mặt đất 45)
@@ -223,6 +247,11 @@ export function render(G, ui) {
       ctx.restore();
     } else if (f.type === 'pot') {
       for (let n = 0; n < 6; n++) glowCircle(f.x + Math.sin(n * 2 + f.t * 6) * 26, f.y - 30 - k * 90 - n * 8, 10, f.color, 1 - k);
+    } else if (f.type === 'pillar') {
+      const a = k < 0.2 ? k * 5 : 1 - (k - 0.2) / 0.8;
+      beam(f.x, f.y, '#fff1b0', 620, 90 * (1 - k * 0.5), a);
+      ring(f.x, f.y, 60 + k * 120, '#fff6c8', 6, a);
+      glowCircle(f.x, f.y - 30, 120, 'rgba(255,245,200,0.7)', a);
     } else if (f.type === 'levelup') {
       beam(f.x, f.y, '#ffd84a', 360 * Math.min(1, k * 3), 70, 1 - k);
       ring(f.x, f.y, 60 + k * 90, '#ffe066', 5, 1 - k);
@@ -244,6 +273,16 @@ export function render(G, ui) {
   }
   ctx.restore();
 
+  // tông màu riêng của bản đồ
+  if (G.mapDef.mood) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = G.mapDef.mood; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+  if (G.mapDef.snow) {
+    ctx.save(); ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    for (let n = 0; n < 70; n++) {
+      const x = ((n * 137.5 + G.t * (20 + n % 7 * 6) - cam.x * 0.3) % W + W) % W, y = ((n * 91.3 + G.t * (50 + n % 5 * 12)) % H + H) % H;
+      ctx.beginPath(); ctx.arc(x, y, 1.2 + (n % 3), 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  }
   // bóng tối cho ngục + viền tối
   const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.62);
   g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${G.mapDef.dark ? 0.72 : 0.45})`);
@@ -265,6 +304,8 @@ function drawMonster(m, G) {
   }
   ctx.globalAlpha = 1;
   if (m.dead) return;
+  if (m.frozen > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowCircle(m.x, m.y - 45 * sc, 60 * sc, 'rgba(140,210,255,0.55)', 1); ctx.restore(); ring(m.x, m.y, 34 * sc, '#bfe6ff', 3, 0.9); }
+  else if (m.slow > 0) ring(m.x, m.y, 28 * sc, '#7fd8ff', 2, 0.6);
   if (m.para > 0) bolt(m.x - 20, m.y - 110 * sc, m.x + 20, m.y - 60 * sc, '#a8dcff', Math.floor(G.t * 20), 0.9);
   if (m.stun > 0) text('✦ ✦', m.x, m.y - 115 * sc, { s: 16, a: 'center', c: '#ffe066', st: 3 });
   if (!m.boss && (m.hp < m.hpMax || m.elite)) {
@@ -291,7 +332,8 @@ function drawLoot(l, t) {
       text(it.n, l.x, l.y - 37, { s: 13, w: 800, a: 'center', c: col, st: 0 });
     }
   } else {
-    const ic = { gold: 88, stone: 68, protect: 71, hp: 64, mp: 65, shard: 69, soul: 70 }[l.kind];
+    const ic = { gold: 88, stone: 68, protect: 71, hp: 64, mp: 65, shard: 69, soul: 70, ticket: 224 }[l.kind];
+    if (l.kind === 'ticket') beam(l.x, l.y, '#ffd24a', 200, 18);
     if (l.kind === 'soul') beam(l.x, l.y, '#ff9a3c', 240, 22);
     if (l.kind === 'shard') beam(l.x, l.y, SET_COLOR, 130, 14, 0.7);
     drawIcon(ctx, ic, l.x - 15, l.y - 26 + bob, 30);

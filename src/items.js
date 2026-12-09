@@ -1,7 +1,7 @@
 // Tạo đồ, tính chỉ số nhân vật, lực chiến, phân giải, mặc đồ tốt nhất.
 import {
   P, RAR, RARITIES, BASES, BASE, AFFIXES, AFFIX_KEYS, SPECIALS, SPECIAL_KEYS, SETS, SET_PIECE_NAME, SET_PIECE_ICON,
-  EPITHETS, SLOTS, ENH_BONUS, SHARD_PER_DUP, CLASSES, CLASS_IDS, SET_LOOKS, SET_ICONS, setWeapon,
+  EPITHETS, SLOTS, ENH_BONUS, SHARD_PER_DUP, CLASSES, CLASS_IDS, SET_LOOKS, SET_ICONS, setWeapon, COMBOS,
 } from './data.js';
 
 export const rnd = Math.random;
@@ -67,9 +67,16 @@ export function makeItem(ilvl, rar, kind = null, cls = 'chienbinh') {
   if (rar === 'huyen' || rar === 'toi') it.sp = pick(SPECIAL_KEYS);
   return it;
 }
-// Món set: piece = head/chest/hands/legs/feet hoặc weapon (Thần binh)
+// Món set: piece = head/chest/hands/legs/feet hoặc weapon (Thần binh); trang sức: neck/ring1/ring2
 export function makeSetItem(setId, piece, ilvl, cls = 'chienbinh') {
   const S = SETS[setId];
+  if (S.jewel) {
+    const J = S.jewels[piece], kind = piece === 'neck' ? 'neck' : 'ring';
+    return {
+      id: nextId++, b: kind === 'neck' ? 'neck3' : 'ring4', kind, ilvl: Math.max(ilvl, S.lv), rar: 'suthi', plus: 0,
+      aff: rollAffixes(3, 'suthi'), sp: null, set: setId, piece, n: J.n, icon: J.icon, look: null, cls: null,
+    };
+  }
   const isW = piece === 'weapon';
   const Wp = setWeapon(setId, cls);
   const rar = isW ? 'huyen' : 'suthi';
@@ -104,7 +111,7 @@ export function computeStats(st, eqOverride = null) {
   const lv = st.lv, p = P(lv);
   const s = {
     atk: 8 * p, hp: 80 * p, def: 2 * p, crit: 5, critd: 100, aspd: 0, ls: 0, drop: 0, gold: 0, regen: 0.3, move: 0, skill: 0,
-    atkp: 0, hpp: 0, defp: 0, sp: {}, sets: {}, mp: 100 + 2 * lv,
+    atkp: 0, hpp: 0, defp: 0, sp: {}, sets: {}, mp: 100 + 2 * lv, dodge: 0, para: 0, dr: 0,
   };
   const C = clsOf(st);
   s.mp += C.mp; s.aspd += C.aspd; s.move += C.move || 0;
@@ -121,20 +128,52 @@ export function computeStats(st, eqOverride = null) {
     }
   }
   // thưởng bộ
-  const hs = s.sets.hacthiet, hl = s.sets.huyetlong;
-  s.flags = {};
-  if (hs) {
-    if (hs.n >= 2) s.defp += 10;
-    if (hs.n >= 3) s.hpp += 15;
-    if (hs.n >= 5) s.flags.thanhluy = true;
-    if (hs.n >= 5 && hs.weapon) s.flags.hacthietReso = true;
-  }
-  if (hl) {
-    if (hl.n >= 2) s.atkp += 8;
-    if (hl.n >= 3) s.ls += 4;
-    if (hl.n >= 5) s.flags.longhuyet = true;
-    if (hl.n >= 5 && hl.weapon) s.flags.huyetlongReso = true;
-  }
+  s.flags = {}; s.combos = {};
+  const F = s.flags, n = (id) => (s.sets[id] ? s.sets[id].n : 0), w = (id) => !!(s.sets[id] && s.sets[id].weapon);
+  const full = (id) => n(id) >= 5 && w(id);
+  if (n('hacthiet') >= 2) s.defp += 10;
+  if (n('hacthiet') >= 3) s.hpp += 15;
+  if (n('hacthiet') >= 5) F.thanhluy = true;
+  if (full('hacthiet')) F.hacthietReso = true;
+  if (n('huyetlong') >= 2) s.atkp += 8;
+  if (n('huyetlong') >= 3) s.ls += 4;
+  if (n('huyetlong') >= 5) F.longhuyet = true;
+  if (full('huyetlong')) F.huyetlongReso = true;
+  if (n('loithan') >= 2) s.aspd += 8;
+  if (n('loithan') >= 3) s.para += 6;
+  if (n('loithan') >= 5) F.loidinh = true;
+  if (full('loithan')) F.loithanReso = true;
+  if (n('banghon') >= 2) s.hpp += 10;
+  if (n('banghon') >= 3) F.bangSlow = true;
+  if (n('banghon') >= 5) F.hanbang = true;
+  if (full('banghon')) F.banghonReso = true;
+  if (n('hoanguc') >= 2) s.skill += 8;
+  if (n('hoanguc') >= 3) F.burnHit = true;
+  if (n('hoanguc') >= 5) F.hoalo = true;
+  if (full('hoanguc')) F.hoangucReso = true;
+  if (n('bongdem') >= 2) s.crit += 5;
+  if (n('bongdem') >= 3) s.dodge += 8;
+  if (n('bongdem') >= 5) F.amsat = true;
+  if (full('bongdem')) F.bongdemReso = true;
+  if (n('thanhquang') >= 2) F.thanhRegen = true;
+  if (n('thanhquang') >= 3) s.dr += 10;
+  if (n('thanhquang') >= 5) F.phucsinh = true;
+  if (full('thanhquang')) F.thanhquangReso = true;
+  if (n('mathan') >= 2) s.atkp += 15;
+  if (n('mathan') >= 3) s.hpp += 15;
+  if (n('mathan') >= 5) F.mahoa = true;
+  if (full('mathan')) F.mathanReso = true;
+  if (n('taiphu') >= 2) s.gold += 20;
+  if (n('taiphu') >= 3) { s.drop += 15; F.taiphu = true; }
+  if (n('chienthan') >= 2) s.crit += 5;
+  if (n('chienthan') >= 3) s.critd += 40;
+  if (n('truongsinh') >= 2) s.hpp += 8;
+  if (n('truongsinh') >= 3) F.truongsinh = true;
+  // kết hợp ẩn: Thần binh của set này + ít nhất 3 món set kia
+  for (const id in COMBOS) { const C = COMBOS[id]; if (w(C.w) && n(C.s) >= 3) s.combos[id] = true; }
+  if (s.combos.thienma) F.mahoa = true;
+  if (s.combos.huyetanh) F.clone = true;
+  if (F.bongdemReso) F.clone = true;
   if (s.sp.hutmau) s.ls += 6;
   if (s.sp.chimang) s.critd += 100;
   s.atk *= (1 + s.atkp / 100) * C.atk;
@@ -152,10 +191,12 @@ export function powerOf(s, lv) {
   const dps = s.atk * s.aspdTotal * (1 + (s.crit / 100) * (s.critd / 100)) * (1 + s.skill / 200);
   let v = dps * 3 + s.hp * 0.5 + s.def * 4 + (s.ls + s.drop / 2 + s.regen * 4) * p * 4;
   v += Object.keys(s.sp).length * 250 * p;
-  if (s.flags.thanhluy) v += 400 * p;
-  if (s.flags.longhuyet) v += 500 * p;
-  if (s.flags.hacthietReso) v += 600 * p;
-  if (s.flags.huyetlongReso) v += 700 * p;
+  v += (s.dodge * 2 + s.dr * 3 + s.para * 2) * p * 4;
+  const FV = { thanhluy: 400, longhuyet: 500, hacthietReso: 600, huyetlongReso: 700, loidinh: 550, loithanReso: 750, bangSlow: 200, hanbang: 550,
+    banghonReso: 750, burnHit: 200, hoalo: 550, hoangucReso: 800, amsat: 600, bongdemReso: 800, thanhRegen: 200, phucsinh: 700, thanhquangReso: 850,
+    mahoa: 800, mathanReso: 900, taiphu: 150, truongsinh: 250 };
+  for (const k in s.flags) v += (FV[k] || 0) * p;
+  v += Object.keys(s.combos).length * 600 * p;
   return Math.round(v);
 }
 // Lực chiến riêng của một món (để hiển thị)

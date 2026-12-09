@@ -5,7 +5,8 @@
 Toàn bộ hình trong thư mục `assets/` được lấy từ dự án mã nguồn mở **Flare**
 (https://github.com/flareteam/flare-game, thư mục `mods/fantasycore/images`),
 rồi thu nhỏ 80%, ghép thành tấm lớn và đổi sang WebP bằng `tools/pack_assets.py`.
-Một số hình trang bị được tô lại màu ngay trong game (set Hắc Thiết, Huyết Long).
+Một số hình trang bị và quái được tô lại màu ngay trong game (các set đồ, quái tinh anh, trùm, quái biến thể).
+Có cả bộ hình nhân vật nam (`avatar/male`) và nữ (`avatar/female`) của Flare.
 
 - Giấy phép: **Creative Commons Attribution-ShareAlike 3.0 (CC-BY-SA 3.0)**
   https://creativecommons.org/licenses/by-sa/3.0/

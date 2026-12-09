@@ -20,7 +20,7 @@ SCALE = 0.8  # thu nhỏ sẵn đúng tỉ lệ vẽ trong game để nhẹ máy
 
 HERO_BASE = ['stance', 'run', 'hit', 'die']
 ENEMY_ANIMS = ['stance', 'run', 'swing', 'hit', 'die']
-ENEMY_EXTRA = {'skeleton_archer': ['shoot'], 'skeleton_mage': ['cast']}
+ENEMY_EXTRA = {'skeleton_archer': ['shoot'], 'skeleton_mage': ['cast'], 'wyvern': ['cast'], 'fire_ant': ['cast']}
 
 # Lớp áo giáp (dùng chung cho cả 3 lớp nhân vật): mỗi bộ chia nhóm theo động tác,
 # lớp nhân vật nào thì chỉ tải động tác đánh của lớp đó (swing/cast/shoot).
@@ -43,12 +43,19 @@ HERO_GROUPS += [
     ('h_staff', ['wand', 'rod', 'staff', 'greatstaff'], HERO_BASE + ['cast']),
     ('h_bow', ['shortbow', 'longbow', 'greatbow'], HERO_BASE + ['shoot']),
 ]
+# Nhân vật nữ: cùng tên lớp hình (tóc dài thay tóc ngắn), khóa và nhóm có tiền tố f_
+FEMALE_GROUPS = [('f_' + g, [('head_long' if n == 'head_short' else n) for n in names], anims) for g, names, anims in HERO_GROUPS]
 ENEMIES = ['goblin', 'zombie', 'skeleton_weak', 'goblin_elite',
-           'skeleton', 'skeleton_archer', 'skeleton_mage', 'minotaur']
+           'skeleton', 'skeleton_archer', 'skeleton_mage', 'minotaur',
+           'antlion', 'antlion_small', 'fire_ant', 'ice_ant', 'wyvern']
 TILESETS = {
     'grassland': list(range(16, 48)) + [72, 75, 96, 97, 98, 99, 100, 101, 102, 103] + list(range(112, 132))
     + list(range(140, 144)) + list(range(240, 256)) + [297],
     'dungeon': list(range(16, 48)) + [52, 60, 61, 62, 63, 73, 98, 99, 100, 101],
+    'snowplains': list(range(16, 48)) + [100, 101, 102, 103, 112, 113, 114, 115, 116, 117, 118, 119]
+    + list(range(120, 144)) + [148, 149, 150, 151, 244, 245, 246, 247],
+    'cave': list(range(16, 32)) + list(range(48, 56)) + [128, 129, 130, 131, 132, 133, 134, 135, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 162, 163]
+    + list(range(232, 240)),
 }
 
 
@@ -131,6 +138,8 @@ class Packer:
 
 def pack_sprites():
     groups = {g: [('avatar/male/' + n, n, anims) for n in names] for g, names, anims in HERO_GROUPS}
+    for g, names, anims in FEMALE_GROUPS:
+        groups[g] = [('avatar/female/' + n, 'f_' + n, anims) for n in names]
     for n in ENEMIES:
         groups['e_' + n] = [('enemies/' + n, n, ENEMY_ANIMS + ENEMY_EXTRA.get(n, []))]
     meta = {'pages': {}, 'sprites': {}}

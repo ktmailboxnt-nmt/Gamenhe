@@ -26,6 +26,14 @@ File này được Claude Code tự đọc ở mọi phiên (web, desktop, CLI).
   Tự đánh trùm theo sức mạnh thật (Game.bossOdds: thời gian trùm hạ mình / thời gian mình hạ trùm ≥1,5), tùy chọn
   "Khi đủ mạnh / Luôn / Không" trong Cài đặt, rút lui khi máu <30% và hết bình; đánh xa thì thả diều trùm.
   Xương Vương hạ xuống cấp 22. Hình đóng gói theo nhóm động tác (h_<bộ>, h_<bộ>_cast, h_<bộ>_shoot, h_staff, h_bow).
+- Bản 3 (đang có, "làm hết game" trừ APK): 6 bản đồ tới cấp 60 (thêm Băng Nguyên Tuyết Vực Lv30-40 / Hỏa Diệm Động Lv40-50 /
+  Ma Thần Điện Lv50-60, quái mới kiến băng/kiến lửa/sư kiến/phi long + biến thể tô màu, 3 trùm mới mỗi con rơi 2 set),
+  đủ 8 set giáp (Hắc Thiết, Huyết Long, Lôi Thần, Băng Hồn, Hỏa Ngục, Bóng Đêm, Thánh Quang, Ma Thần) + Thần binh theo lớp,
+  3 set trang sức (Tài Phú, Chiến Thần, Trường Sinh; rơi mọi trùm 6%, tinh anh 0,5%), 4 kết hợp ẩn (COMBOS trong data.js,
+  Thần binh set A + 3 món set B, tự khám phá, lưu st.combos), Ma Hóa (thanh Nộ), Vé bí cảnh (×2 rơi đồ 10 phút; trùm 50%, tinh anh 3%,
+  phím V), tự đổi bản đồ khi cấp ≥ yêu cầu+2 (Cài đặt bật/tắt), âm thanh WebAudio (src/audio.js, Cài đặt bật/tắt),
+  nhân vật nữ (chọn khi tạo, st.gender; hình nhóm f_* chỉ tải khi cần), màn Set đồ mới (danh sách trái + chi tiết + xem trước nhân vật),
+  đường EXP mới (cấp 1-20 như cũ; sau đó số quái cần hạ tăng 5%/cấp: ~200 ở cấp 30, ~520 ở cấp 50).
 - Bản 1 có: 1 lớp (Chiến Binh), 3 bản đồ (Rừng Xương Khô Lv1-10, Nghĩa Địa Cổ Lv10-20, Ngục Ma Ngưu Lv20-30), 8 loại quái + 3 trùm,
   6 độ hiếm, hiệu ứng đặc biệt (tê liệt, hút máu, chí mạng x3, sét lan, bất tử), 4 kỹ năng, cường hóa +15 (đá bảo hộ),
   2 set (Hắc Thiết, Huyết Long) + Thần binh cộng hưởng, mảnh set/ghép món, tự đánh, tự nhặt, tự phân giải, lưu game (localStorage).
@@ -91,6 +99,14 @@ File này được Claude Code tự đọc ở mọi phiên (web, desktop, CLI).
   vì phải chạy tới quái (đã bù: Công 1,15, chạy nhanh +12%, khiêu khích kéo quái xa 560), bù lại trâu nhất.
 - Chưa làm: nhân vật nữ (hình Flare có, thêm ~8-10MB), tự đổi bản đồ, âm thanh.
 
+### 2026-12-09 — Phiên build Bản 3 ("Làm hết game, chưa làm apk")
+- Đã làm toàn bộ mục Bản 3 trong "Trạng thái dự án". Hình đóng gói lại (assets ~47MB; hình nữ ~18MB chỉ tải khi chơi nhân vật nữ).
+- Giả lập: Chiến Binh mới 20 phút tự đánh lên cấp 25, tự chuyển Rừng → Nghĩa Địa (cấp 10) → Ngục (cấp 20), hạ trùm 3 lần.
+  Pháp Sư và Cung Thủ mới 10 phút: cấp 16-18, không chết, hạ trùm 1-2 lần. Pháp Sư cấp 34 ở Băng Nguyên, Cung Thủ cấp 45 ở Hỏa Diệm Động (hạ trùm Lv52 trong ~30 giây), Chiến Binh cấp 55 ở Ma Thần Điện
+  (hạ trùm Lv62 ~60 giây), đều không chết. Đã thử từng set (Ma Hóa, phân thân, vệt lửa, đóng băng, cột sáng, kết hợp ẩn Lôi Băng/Thiên Ma).
+- Đã sửa sau giả lập: Ma Hóa + cộng hưởng kéo dài vô hạn (giới hạn +15 giây), vừa chết thì tự đánh chỉ quay lại trùm khi chắc thắng (≥2); máu mỏng bị Dậm Đất gần chết thì không tự đánh trùm.
+- Việc tiếp theo: chờ chủ dự án chơi thử, góp ý cân bằng. Sau đó Bản 4 = APK (Capacitor + GitHub Actions).
+
 ## Đề xuất game idle: "Tiệm Phở Nhà Mình" (chưa duyệt)
 - Từ gánh phở vỉa hè lên chuỗi phở toàn cầu. Màn hình dọc, chơi bằng chạm.
 - 8 hạng mục kinh doanh. Giá mua thứ n = giá gốc × 1,15^n. Mốc 25/50/100/200 nhân đôi thu nhập.
@@ -130,7 +146,7 @@ File này được Claude Code tự đọc ở mọi phiên (web, desktop, CLI).
 - Lộ trình: Bản 1 = 1 lớp (Võ Tướng), 2 bản đồ, 6 quái + 1 trùm, rơi đồ 6 độ hiếm, túi đồ, mặc đồ, cường hóa,
   tự đánh, lưu game. Bản 2 = 3 lớp, kỹ năng, thêm bản đồ, hiệu ứng đặc biệt, phân giải đồ. Bản 3 = APK.
 
-## Đề xuất hệ thống set đồ (chưa duyệt)
+## Đề xuất hệ thống set đồ (ĐÃ LÀM ở Bản 3; số liệu thật xem src/data.js)
 - Đổi 10 ô trang bị cho khớp hình nhân vật: Vũ khí, Khiên, Mũ, Áo, Găng, Quần, Giày, Dây chuyền, Nhẫn x2
   (bỏ Đai + 2 Vòng tay của đề xuất cũ). Set giáp = 5 món nhìn thấy trên người (Mũ, Áo, Găng, Quần, Giày).
 - Hiển thị: mặc món nào hiện món đó trên nhân vật (Mũ, Áo, Găng, Quần, Giày, Vũ khí, Khiên là các lớp hình riêng).

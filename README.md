@@ -14,6 +14,7 @@ Không mở trực tiếp bằng `file://` vì trình duyệt chặn ES module.
 - `src/data.js` — toàn bộ số liệu cân bằng (quái, bản đồ, độ hiếm, set, cường hóa)
 - `src/render.js`, `src/ui.js`, `src/gfx.js` — vẽ thế giới, giao diện
 - `src/world.js` — bản đồ chéo, vật cản; `src/assets.js` — tải tấm hình theo nhóm
+- `src/audio.js` — âm thanh tổng hợp bằng WebAudio (không có file âm thanh)
 - `tools/pack_assets.py` — tải hình Flare và đóng gói `assets/`
 
 Ghi công hình ảnh: xem `CREDITS.md` (CC-BY-SA 3.0).

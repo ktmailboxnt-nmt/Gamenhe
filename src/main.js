@@ -6,6 +6,7 @@ import { makeItem, setNextId, computeStats } from './items.js';
 import { Game } from './game.js';
 import { UI } from './ui.js';
 import { render, heroLooks, heroAura, drawHeroAt } from './render.js';
+import { unlockAudio, setSound, sfx } from './audio.js';
 
 // Mỗi lớp nhân vật lưu riêng một ô
 const OLD_KEY = 'gamenhe_save_v1';
@@ -31,12 +32,12 @@ window.addEventListener('resize', resize);
 resize();
 
 // ---------- Lưu / tải ----------
-function newState(cls = 'chienbinh', name = '') {
+function newState(cls = 'chienbinh', name = '', gender = 'm') {
   const st = {
-    v: 2, cls, name: name || CLASSES[cls].n, lv: 1, exp: 0, gold: 0, stones: 5, protect: 0, hpPot: 20, mpPot: 10,
+    v: 3, cls, gender, name: name || CLASSES[cls].n, lv: 1, exp: 0, gold: 0, stones: 5, protect: 0, hpPot: 20, mpPot: 10,
     bag: [], eq: Object.fromEntries(SLOTS.map((s) => [s, null])), shards: {}, souls: {}, setSeen: {},
-    settings: { salvage: { thuong: true, tot: true, hiem: false, suthi: false }, quick: { thuong: true, tot: true, hiem: true, suthi: false }, potAt: 0.4, autoEquip: true },
-    auto: true, autoPot: true, map: 'rung', kills: 0, bossKills: 0, playTime: 0,
+    settings: { salvage: { thuong: true, tot: true, hiem: false, suthi: false }, quick: { thuong: true, tot: true, hiem: true, suthi: false }, potAt: 0.4, autoEquip: true, sound: true, autoMap: true },
+    auto: true, autoPot: true, map: 'rung', kills: 0, bossKills: 0, playTime: 0, tickets: 0, bicanh: 0, combos: {},
   };
   st.eq.weapon = makeItem(1, 'thuong', 'weapon', cls);
   st.eq.chest = makeItem(1, 'thuong', 'chest', cls);
@@ -57,7 +58,7 @@ function loadState(cls) {
     if (raw) {
       const st = JSON.parse(raw);
       st.cls = st.cls || cls;
-      const def = newState(st.cls);
+      const def = newState(st.cls, '', st.gender || 'm');
       for (const k in def) if (st[k] === undefined) st[k] = def[k];
       for (const k in def.settings) if (st.settings[k] === undefined) st.settings[k] = def.settings[k];
       for (const s of SLOTS) if (st.eq[s] === undefined) st.eq[s] = null;
@@ -86,6 +87,7 @@ let phase = 'loading';
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   const p = toLogical(e);
+  unlockAudio();
   if (phase === 'title') { toSelect(); return; }
   if (phase === 'select') { const hz = findHit(p.x, p.y); if (hz) hz.fn(); return; }
   if (phase !== 'play') return;
@@ -133,6 +135,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'i' || k === 'b') ui.open('bag');
   if (k === 'u') ui.open('enhance');
   if (k === 'm') ui.open('map');
+  if (k === 'v') G.useTicket();
   if (k === 'escape') ui.screen = null;
 });
 window.addEventListener('keyup', (e) => {
@@ -155,7 +158,7 @@ let progress = 0, loadErr = null, loadMsg = '';
 // Tải hình cho nhân vật + bản đồ của một ô lưu
 async function loadFor(st, p0 = 0) {
   const C = CLASSES[st.cls];
-  const looks = Object.values(heroLooks(st.eq).L).filter(Boolean);
+  const looks = Object.values(heroLooks(st.eq, st.gender).L).filter(Boolean);
   const m = MAPS.find((x) => x.id === st.map) || MAPS[0];
   const groups = new Set(groupsFor(looks, [C.attack]));
   for (const k of [...m.mobs.map((k) => MONSTERS[k].spr), BOSSES[m.boss].spr]) groupsFor([k], ['stance']).forEach((g) => groups.add(g));
@@ -165,7 +168,8 @@ async function loadFor(st, p0 = 0) {
   await Promise.all([...groups].map((g) => need(g).then(() => { done++; progress = p0 + (1 - p0) * done / total; })));
   // tải sẵn ở nền: các bộ giáp / vũ khí khác của lớp này
   const extra = { chienbinh: ['leather_chest', 'chain_cuirass', 'plate_cuirass', 'shortsword', 'buckler'], phapsu: ['mage_vest', 'wand'], cungthu: ['leather_chest', 'shortbow'] }[st.cls];
-  groupsFor([...extra, ...Object.values(SET_LOOKS[st.cls])], [C.attack]).forEach((g) => need(g));
+  const pre = (k) => (st.gender === 'f' ? 'f_' + k : k);
+  groupsFor([...extra, ...Object.values(SET_LOOKS[st.cls])].map(pre), [C.attack]).forEach((g) => need(g));
 }
 async function boot() {
   try {
@@ -190,7 +194,7 @@ async function boot() {
 const SURNAMES = ['Lãnh', 'Hàn', 'Tiêu', 'Mộ Dung', 'Đông Phương', 'Độc Cô', 'Lăng', 'Vân', 'Thượng Quan', 'Bạch', 'Hắc', 'Dạ'];
 const GIVEN = ['Phong', 'Vũ', 'Kiếm', 'Thiên', 'Hàn', 'Nguyệt', 'Hạo', 'Tuyết', 'Ưng', 'Long', 'Ảnh', 'Lôi'];
 const randName = () => SURNAMES[Math.floor(Math.random() * SURNAMES.length)] + ' ' + GIVEN[Math.floor(Math.random() * GIVEN.length)];
-const sel = { cls: 'chienbinh', names: {}, slots: {}, preview: {}, t0: 0 };
+const sel = { cls: 'chienbinh', names: {}, slots: {}, preview: {}, t0: 0, gender: {} };
 function toSelect() {
   if (phase === 'title') {
     const d = document.documentElement;
@@ -200,7 +204,8 @@ function toSelect() {
   }
   for (const c of CLASS_IDS) {
     sel.slots[c] = loadState(c);
-    sel.preview[c] = sel.slots[c] || newState(c);
+    sel.gender[c] = sel.gender[c] || 'm';
+    sel.preview[c] = sel.slots[c] || newState(c, '', sel.gender[c]);
     sel.preview[c].stats = computeStats(sel.preview[c]);
     if (!sel.names[c]) sel.names[c] = randName();
   }
@@ -228,12 +233,13 @@ async function enter(cls) {
   if (nameInput) nameInput.blur();
   save();
   let st = loadState(cls);
-  if (!st) { st = newState(cls, sel.names[cls]); store.set(KEY(cls), JSON.stringify(st)); }
+  if (!st) { st = newState(cls, sel.names[cls], sel.gender[cls] || 'm'); store.set(KEY(cls), JSON.stringify(st)); }
   store.set(LAST_KEY, cls);
   phase = 'loading'; progress = 0; loadMsg = 'Đang chuẩn bị ' + CLASSES[cls].n + '...';
   try { await loadFor(st, 0); } catch (e) { loadErr = e.message || String(e); return; }
   G = new Game(st, ui);
   ui.bind(G, save);
+  setSound(st.settings.sound !== false);
   ui.screen = null;
   phase = 'play';
   loadMsg = '';
@@ -261,7 +267,7 @@ function drawSelect() {
     ring(hx, hy, 70, C.color, 2, 0.7);
     const cyc = t % 3, attacking = on && cyc > 2;
     const dir = attacking ? 5 : Math.floor((t + k) / 0.9) % 8;
-    drawHeroAt({ dir, anim: attacking ? C.attack : 'stance', at: attacking ? cyc - 2 : t }, heroLooks(st.eq), heroAura(st.stats, st.eq), hx, hy, 1.45, t);
+    drawHeroAt({ dir, anim: attacking ? C.attack : 'stance', at: attacking ? cyc - 2 : t }, heroLooks(st.eq, st.gender), heroAura(st.stats, st.eq), hx, hy, 1.45, t);
     text(C.n.toUpperCase(), x + 245, y0 + 50, { s: 30, w: 900, f: FT, grad: ['#fff', C.color], st: 5 });
     text(C.role, x + 245, y0 + 76, { s: 14, w: 700, c: '#e8d6b0', st: 0 });
     const stats = [['Công', C.atk / 1.3], ['Thủ', C.def / 1.5], ['Máu', C.hp / 1.4], ['Tầm đánh', C.range / 540], ['Tốc đánh', (1 + C.aspd / 100) / 1.2]];
@@ -287,6 +293,13 @@ function drawSelect() {
       text('Cấp ' + slot.lv + ' · ' + ((MAPS.find((m) => m.id === slot.map) || MAPS[0]).n), x + 24, by - 9, { s: 13, w: 600, c: '#c8b894', st: 0 });
       button(x + 24, by, cw - 48, 50, 'VÀO GAME', () => enter(cid), { green: true, s: 20 });
     } else {
+      // chọn giới tính (tải thêm hình nhân vật nữ khi cần)
+      ['m', 'f'].forEach((g, i) => button(x + 24 + i * 96, by - 96, 88, 32, g === 'm' ? 'Nam' : 'Nữ', () => {
+        sel.cls = cid; sel.gender[cid] = g;
+        const p = newState(cid, '', g); p.stats = computeStats(p); sel.preview[cid] = p;
+        groupsFor(Object.values(heroLooks(p.eq, g).L).filter(Boolean), ['stance', C.attack]).forEach((gr) => need(gr));
+      }, { dark: sel.gender[cid] !== g, s: 14 }));
+      text('Giới tính', x + 222, by - 74, { s: 13, w: 700, c: '#9a8f7a', st: 0 });
       const nw = cw - 112;
       ctx.save(); rr(x + 24, by - 52, nw, 42, 8); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fill(); ctx.strokeStyle = '#7a6440'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
       text(sel.names[cid] + '  ✎', x + 24 + nw / 2, by - 25, { s: 17, w: 800, a: 'center', c: '#ffe7a8', st: 0 });
@@ -326,7 +339,7 @@ function drawLoading() {
 function drawTitle() {
   ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, V.W, V.H);
   text('HUYẾT CHIẾN GIANG HỒ', V.W / 2, V.H / 2 - 50, { s: 64, w: 900, a: 'center', f: FT, grad: ['#fff3c4', '#e0b252', '#a6741f'], st: 7, glow: '#ff9900', gb: 20 });
-  text('Bản thử nghiệm 2', V.W / 2, V.H / 2 - 10, { s: 18, w: 700, a: 'center', c: '#d9c08a', st: 3 });
+  text('Bản thử nghiệm 3', V.W / 2, V.H / 2 - 10, { s: 18, w: 700, a: 'center', c: '#d9c08a', st: 3 });
   const a = 0.6 + 0.4 * Math.sin(performance.now() / 300);
   text('CHẠM ĐỂ BẮT ĐẦU', V.W / 2, V.H / 2 + 80, { s: 28, w: 900, a: 'center', c: '#fff', st: 5, alpha: a });
   if (!G.st.temp) text('Tiếp tục: ' + G.st.name + ' · ' + CLASSES[G.st.cls].n + ' cấp ' + G.st.lv, V.W / 2, V.H / 2 + 120, { s: 16, w: 700, a: 'center', c: '#c8b894', st: 3 });

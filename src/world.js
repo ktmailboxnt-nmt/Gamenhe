@@ -27,9 +27,9 @@ export class World {
       let id;
       if (map.dark) {
         const plaza = Math.abs(i - mid) <= 3 && Math.abs(j - mid) <= 3;
-        const f = map.floor; // [16..19] hoặc [36..47]
-        id = plaza ? range(32, 35) : (r() < 0.5 ? range(f[0], f[1]) : range(f[2], f[3]));
-        if ((Math.abs(i - mid) === 5 && j === mid) || (Math.abs(j - mid) === 5 && i === mid)) id = 60 + ((i + j) % 4);
+        const f = map.floor, pl = map.plaza || f;
+        id = plaza ? range(pl[0], pl[1]) : (r() < 0.5 ? range(f[0], f[1]) : range(f[2], f[3]));
+        if (map.marks && ((Math.abs(i - mid) === 5 && j === mid) || (Math.abs(j - mid) === 5 && i === mid))) id = map.marks[0] + ((i + j) % (map.marks[1] - map.marks[0] + 1));
       } else {
         const road = Math.abs(j - mid) <= 1 || Math.abs(i - mid) <= 1 && j > mid;
         id = road ? range(map.road[0], map.road[1]) : range(map.floor[0], map.floor[1]);
@@ -62,6 +62,9 @@ export class World {
         }
       }
       place(d.trees, 26, 38, 6);
+      place(d.rocks, 22, 28, 6);
+      place(d.misc, 16, 26, 6);
+      place(d.small, 70, 0, 3);
     } else {
       place(d.trees, 70, 34);
       place(d.rocks, 26, 28);

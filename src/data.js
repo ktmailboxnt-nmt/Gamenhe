@@ -160,17 +160,12 @@ export const SPECIALS = {
 };
 export const SPECIAL_KEYS = Object.keys(SPECIALS);
 
-// Set đồ (Bản 1 có 2 set, 6 set còn lại sẽ thêm sau)
+// Set đồ: 8 set giáp (5 món + Thần binh theo lớp) và 3 set trang sức (Dây chuyền + 2 Nhẫn)
+const W3 = (a, b, c) => ({ chienbinh: a, phapsu: b, cungthu: c });
 export const SETS = {
   hacthiet: {
     n: 'Hắc Thiết', lv: 20, color: '#5d7aa8', tint: '#4a6390', dark: 0.75, boss: 'xuongvuong',
-    pieces: { head: 'plate_helm', chest: 'plate_cuirass', hands: 'plate_gauntlets', legs: 'plate_greaves', feet: 'plate_boots' },
-    weapon: { look: 'mace', icon: 110, n: 'Chiến Chùy Hắc Thiết' },
-    weapons: {
-      chienbinh: { look: 'mace', icon: 110, n: 'Chiến Chùy Hắc Thiết' },
-      phapsu: { look: 'greatstaff', icon: 106, n: 'Hắc Thiết Trượng' },
-      cungthu: { look: 'greatbow', icon: 115, n: 'Hắc Thiết Cung' },
-    },
+    weapons: W3({ look: 'mace', icon: 110, n: 'Chiến Chùy Hắc Thiết' }, { look: 'greatstaff', icon: 106, n: 'Hắc Thiết Trượng' }, { look: 'greatbow', icon: 115, n: 'Hắc Thiết Cung' }),
     bonus: [
       [2, 'Thủ +10%'], [3, 'Máu tối đa +15%'],
       [5, 'Thành Lũy: máu dưới 30% nhận khiên bằng 30% máu tối đa (hồi 60 giây)'],
@@ -179,22 +174,98 @@ export const SETS = {
   },
   huyetlong: {
     n: 'Huyết Long', lv: 20, color: '#e0384a', tint: '#b3122a', dark: 0.9, boss: 'manguvuong',
-    pieces: { head: 'plate_helm', chest: 'plate_cuirass', hands: 'plate_gauntlets', legs: 'plate_greaves', feet: 'plate_boots' },
-    weapon: { look: 'greatsword', icon: 99, n: 'Huyết Long Kiếm' },
-    weapons: {
-      chienbinh: { look: 'greatsword', icon: 99, n: 'Huyết Long Kiếm' },
-      phapsu: { look: 'rod', icon: 105, n: 'Huyết Long Trượng' },
-      cungthu: { look: 'longbow', icon: 114, n: 'Huyết Long Cung' },
-    },
+    weapons: W3({ look: 'greatsword', icon: 99, n: 'Huyết Long Kiếm' }, { look: 'rod', icon: 105, n: 'Huyết Long Trượng' }, { look: 'longbow', icon: 114, n: 'Huyết Long Cung' }),
     bonus: [
       [2, 'Công +8%'], [3, 'Hút máu +4%'],
       [5, 'Long Huyết: chí mạng hồi 2% máu; mỗi đòn thứ 10 phun máu rồng 300% diện rộng'],
     ],
     reso: 'Cộng hưởng: máu trên 90% thì Công +25%; kỹ năng thứ nhất gây chảy máu',
   },
+  loithan: {
+    n: 'Lôi Thần', lv: 30, color: '#ffe14d', tint: '#c9a227', dark: 1, boss: 'banglong',
+    weapons: W3({ look: 'longsword', icon: 98, n: 'Thiên Lôi Kiếm' }, { look: 'staff', icon: 104, n: 'Thiên Lôi Trượng' }, { look: 'longbow', icon: 114, n: 'Thiên Lôi Cung' }),
+    bonus: [
+      [2, 'Tốc độ đánh +8%'], [3, 'Đòn đánh có thêm 6% gây Tê liệt 1 giây'],
+      [5, 'Lôi Đình: đánh trúng mục tiêu đang tê liệt gọi sét lan 3 mục tiêu, 150% sát thương'],
+    ],
+    reso: 'Cộng hưởng: sét lan thêm 3 lần, mỗi lần mạnh thêm 20%; hồi chiêu kỹ năng giảm 30%',
+  },
+  banghon: {
+    n: 'Băng Hồn', lv: 30, color: '#7fd8ff', tint: '#5fb8e8', dark: 1, boss: 'banglong',
+    weapons: W3({ look: 'longsword', icon: 98, n: 'Băng Phách Kiếm' }, { look: 'greatstaff', icon: 106, n: 'Băng Phách Trượng' }, { look: 'greatbow', icon: 115, n: 'Băng Phách Cung' }),
+    bonus: [
+      [2, 'Máu tối đa +10%'], [3, 'Đòn đánh làm chậm quái 30% trong 2 giây'],
+      [5, 'Hàn Băng: đánh trúng quái đang chậm 3 lần thì đóng băng 2 giây; quái bị băng nhận thêm 40% sát thương'],
+    ],
+    reso: 'Cộng hưởng: quái bị băng mà chết thì nổ băng 200% diện rộng, đóng băng quái xung quanh',
+  },
+  hoanguc: {
+    n: 'Hỏa Ngục', lv: 40, color: '#ff6a1a', tint: '#c4410f', dark: 0.95, boss: 'viemma',
+    weapons: W3({ look: 'greatsword', icon: 99, n: 'Viêm Đế Đao' }, { look: 'rod', icon: 105, n: 'Viêm Đế Trượng' }, { look: 'greatbow', icon: 115, n: 'Viêm Đế Cung' }),
+    bonus: [
+      [2, 'Sát thương kỹ năng +8%'], [3, 'Đòn đánh đốt cháy quái 3 giây'],
+      [5, 'Hỏa Lộ: đi tới đâu để lại vệt lửa tới đó, đốt quái giẫm phải'],
+    ],
+    reso: 'Cộng hưởng: mỗi 8 giây tự gọi mưa thiên thạch quanh người (3 viên × 220%)',
+  },
+  bongdem: {
+    n: 'Bóng Đêm', lv: 40, color: '#a07cff', tint: '#3a2560', dark: 0.6, boss: 'viemma',
+    weapons: W3({ look: 'shortsword', icon: 97, n: 'Dạ Ảnh Đao' }, { look: 'wand', icon: 107, n: 'Dạ Ảnh Trượng' }, { look: 'shortbow', icon: 113, n: 'Dạ Ảnh Cung' }),
+    bonus: [
+      [2, 'Chí mạng +5%'], [3, 'Né đòn +8%'],
+      [5, 'Ám Sát: sau khi né, đòn kế tiếp chắc chắn chí mạng ×3'],
+    ],
+    reso: 'Cộng hưởng: chí mạng có 20% tạo phân thân bóng tối đánh cùng 5 giây',
+  },
+  thanhquang: {
+    n: 'Thánh Quang', lv: 50, color: '#fff1b0', tint: '#e8d9a0', dark: 1, boss: 'mathanchianh',
+    weapons: W3({ look: 'longsword', icon: 98, n: 'Thánh Kiếm Quang Minh' }, { look: 'staff', icon: 104, n: 'Quang Minh Trượng' }, { look: 'longbow', icon: 114, n: 'Quang Minh Cung' }),
+    bonus: [
+      [2, 'Mỗi 5 giây hồi 2% máu tối đa'], [3, 'Giảm 10% sát thương nhận vào'],
+      [5, 'Phục Sinh: gục ngã lần đầu thì hồi sinh tại chỗ với 50% máu (hồi 3 phút)'],
+    ],
+    reso: 'Cộng hưởng: mỗi 20 giây giáng cột sáng 500% lên kẻ mạnh nhất gần đó; hồi sinh kèm nổ ánh sáng',
+  },
+  mathan: {
+    n: 'Ma Thần', lv: 55, color: '#ff2244', tint: '#5a0a14', dark: 0.7, boss: 'mathanchianh',
+    weapons: W3({ look: 'greatsword', icon: 99, n: 'Ma Thần Kích' }, { look: 'greatstaff', icon: 106, n: 'Ma Thần Trượng' }, { look: 'greatbow', icon: 115, n: 'Ma Thần Cung' }),
+    bonus: [
+      [2, 'Công +15%'], [3, 'Máu tối đa +15%'],
+      [5, 'Ma Hóa: đánh và bị đánh tích Nộ; Nộ đầy hóa Ma Thần 15 giây (to hơn, Công +60%, kỹ năng +30%)'],
+    ],
+    reso: 'Cộng hưởng: Ma Hóa kéo dài 25 giây, mỗi quái hạ được khi Ma Hóa thêm 1 giây (tối đa +15 giây)',
+  },
+  // Trang sức: rơi từ mọi trùm (6%) và tinh anh (0,5%)
+  taiphu: {
+    n: 'Tài Phú', lv: 10, color: '#ffd24a', jewel: true,
+    jewels: { neck: { icon: 212, n: 'Dây Chuyền Tài Phú' }, ring1: { icon: 203, n: 'Nhẫn Kim Tiền' }, ring2: { icon: 199, n: 'Nhẫn Phú Quý' } },
+    bonus: [[2, 'Vàng nhặt +20%'], [3, 'Tỉ lệ rơi đồ +15%, đồ hiếm trở lên +10%']],
+  },
+  chienthan: {
+    n: 'Chiến Thần', lv: 10, color: '#ff6b5a', jewel: true,
+    jewels: { neck: { icon: 213, n: 'Dây Chuyền Chiến Thần' }, ring1: { icon: 207, n: 'Nhẫn Huyết Chiến' }, ring2: { icon: 200, n: 'Nhẫn Bách Chiến' } },
+    bonus: [[2, 'Chí mạng +5%'], [3, 'Sát thương chí mạng +40%']],
+  },
+  truongsinh: {
+    n: 'Trường Sinh', lv: 10, color: '#6ee7a0', jewel: true,
+    jewels: { neck: { icon: 214, n: 'Dây Chuyền Trường Sinh' }, ring1: { icon: 205, n: 'Nhẫn Bích Ngọc' }, ring2: { icon: 204, n: 'Nhẫn Thanh Xuân' } },
+    bonus: [[2, 'Máu tối đa +8%'], [3, 'Hạ quái hồi 1% máu tối đa']],
+  },
 };
-export const FUTURE_SETS = ['Lôi Thần', 'Băng Hồn', 'Hỏa Ngục', 'Bóng Đêm', 'Thánh Quang', 'Ma Thần'];
-export const SET_PIECE_NAME = { head: 'Mũ', chest: 'Giáp', hands: 'Găng', legs: 'Quần', feet: 'Ủng' };
+export const ARMOR_SETS = Object.keys(SETS).filter((k) => !SETS[k].jewel);
+export const JEWEL_SETS = Object.keys(SETS).filter((k) => SETS[k].jewel);
+export const ARMOR_PIECES = ['head', 'chest', 'hands', 'legs', 'feet'];
+export const JEWEL_PIECES = ['neck', 'ring1', 'ring2'];
+export const setPieces = (id) => (SETS[id].jewel ? JEWEL_PIECES : ARMOR_PIECES);
+export const setNeed = (id) => (SETS[id].jewel ? 3 : 5);
+// Kết hợp ẩn: Thần binh của set này + ít nhất 3 món của set kia (người chơi tự khám phá)
+export const COMBOS = {
+  loibang: { n: 'Lôi Băng', w: 'loithan', s: 'banghon', color: '#a8e8ff', d: 'Sét đánh trúng quái đang bị băng gây Vỡ Băng: sát thương ×2.' },
+  banghoa: { n: 'Băng Hỏa', w: 'hoanguc', s: 'banghon', color: '#ff9a6a', d: 'Quái vừa bị đốt vừa bị chậm/băng nhận thêm 80% sát thương.' },
+  huyetanh: { n: 'Huyết Ảnh', w: 'huyetlong', s: 'bongdem', color: '#ff4d8a', d: 'Chí mạng có 12% gọi phân thân; đòn của phân thân hút máu cho bạn.' },
+  thienma: { n: 'Thiên Ma Hợp Nhất', w: 'thanhquang', s: 'mathan', color: '#ffd0e0', d: 'Nộ tích nhanh gấp đôi; khi Ma Hóa, mỗi 5 giây giáng cột sáng 500%.' },
+};
+export const SET_PIECE_NAME = { head: 'Mũ', chest: 'Giáp', hands: 'Găng', legs: 'Quần', feet: 'Ủng', neck: 'Dây chuyền', ring1: 'Nhẫn', ring2: 'Nhẫn' };
 export const SET_PIECE_ICON = { head: 160, chest: 161, hands: 162, legs: 163, feet: 164 };
 // Hình + biểu tượng món set theo lớp nhân vật
 export const SET_LOOKS = {
@@ -207,8 +278,9 @@ export const SET_ICONS = {
   phapsu: { head: 184, chest: 185, hands: 186, legs: 187, feet: 188 },
   cungthu: { head: 144, chest: 145, hands: 146, legs: 147, feet: 148 },
 };
-export const setWeapon = (setId, cls) => SETS[setId].weapons[cls] || SETS[setId].weapon;
+export const setWeapon = (setId, cls) => (SETS[setId].weapons ? SETS[setId].weapons[cls] || SETS[setId].weapons.chienbinh : null);
 export const SHARD_PER_DUP = 10, SHARD_PER_PIECE = 30, SHARD_PER_WEAPON = 60;
+export const TICKET_TIME = 600; // vé bí cảnh: 10 phút rơi đồ ×2
 
 export const EPITHETS = ['Hắc Phong', 'Huyết Nguyệt', 'Lôi Vân', 'Băng Tâm', 'Viêm Long', 'Thiên Uy', 'Ma Ảnh', 'Phá Quân', 'Trấn Hồn', 'Cuồng Sa', 'Hổ Phách', 'Ưng Vương'];
 
@@ -221,12 +293,29 @@ export const MONSTERS = {
   skeleton: { n: 'Kỵ Sĩ Xương', spr: 'skeleton', hp: 1.3, atk: 1.15, def: 1.3, spd: 110, range: 85, cd: 1.6 },
   skeleton_archer: { n: 'Cung Thủ Xương', spr: 'skeleton_archer', hp: 0.85, atk: 1.0, def: 0.8, spd: 100, range: 330, cd: 2.0, ranged: 'arrow' },
   skeleton_mage: { n: 'Pháp Sư Xương', spr: 'skeleton_mage', hp: 0.8, atk: 1.25, def: 0.7, spd: 95, range: 300, cd: 2.3, ranged: 'orb' },
+  // Băng Nguyên
+  ice_ant: { n: 'Kiến Băng', spr: 'ice_ant', hp: 1.1, atk: 1.05, def: 1.2, spd: 115, range: 75, cd: 1.6 },
+  ice_wyvern: { n: 'Phi Long Tuyết', spr: 'wyvern', s: 0.8, tint: '#8fd6ff', hp: 1.2, atk: 1.15, def: 1.0, spd: 125, range: 290, cd: 2.2, ranged: 'orb', ranim: 'cast' },
+  frost_zombie: { n: 'Xác Băng', spr: 'zombie', tint: '#7fc4ff', hp: 1.5, atk: 1.15, def: 1.0, spd: 80, range: 70, cd: 1.8 },
+  // Hỏa Diệm Động
+  fire_ant: { n: 'Kiến Lửa', spr: 'fire_ant', hp: 1.1, atk: 1.15, def: 1.1, spd: 120, range: 270, cd: 2.0, ranged: 'orb', ranim: 'cast' },
+  antlion: { n: 'Sư Kiến', spr: 'antlion', hp: 1.5, atk: 1.2, def: 1.4, spd: 105, range: 90, cd: 1.7 },
+  antlion_small: { n: 'Sư Kiến Con', spr: 'antlion_small', hp: 0.8, atk: 0.95, def: 0.9, spd: 140, range: 70, cd: 1.3 },
+  flame_mage: { n: 'Hỏa Pháp Sư', spr: 'skeleton_mage', tint: '#ff6a2a', hp: 0.85, atk: 1.3, def: 0.8, spd: 95, range: 300, cd: 2.2, ranged: 'orb' },
+  // Ma Thần Điện
+  minotaur: { n: 'Ngưu Ma Vệ', spr: 'minotaur', s: 0.8, hp: 1.6, atk: 1.25, def: 1.4, spd: 115, range: 100, cd: 1.8 },
+  blood_wyvern: { n: 'Huyết Phi Long', spr: 'wyvern', s: 0.85, tint: '#c41e3a', hp: 1.3, atk: 1.2, def: 1.1, spd: 125, range: 290, cd: 2.1, ranged: 'orb', ranim: 'cast' },
+  dark_archer: { n: 'Ám Cung Thủ', spr: 'skeleton_archer', tint: '#8a2a4a', hp: 0.95, atk: 1.15, def: 0.9, spd: 105, range: 340, cd: 1.9, ranged: 'arrow' },
 };
 export const BOSSES = {
   yeutinhvuong: { n: 'Yêu Tinh Vương', spr: 'goblin_elite', s: 1.6, tint: '#3f9b3f', hp: 40, atk: 2.4, def: 2, spd: 120, range: 110, cd: 1.6, lv: 12, slam: 8 },
   xuongvuong: { n: 'Xương Vương', spr: 'skeleton', s: 1.6, tint: '#6b8cff', hp: 45, atk: 2.6, def: 2.2, spd: 115, range: 120, cd: 1.6, lv: 22, slam: 8, set: 'hacthiet' },
   manguvuong: { n: 'Ma Ngưu Vương', spr: 'minotaur', s: 1.1, tint: null, hp: 50, atk: 2.8, def: 2.4, spd: 125, range: 130, cd: 1.7, lv: 32, slam: 7, set: 'huyetlong' },
+  banglong: { n: 'Băng Long Vương', spr: 'wyvern', s: 1.35, tint: '#7fd8ff', hp: 52, atk: 2.8, def: 2.4, spd: 125, range: 150, cd: 1.7, lv: 42, slam: 7, slamColor: '#7fd8ff', sets: ['loithan', 'banghon'] },
+  viemma: { n: 'Viêm Ma Nghĩ Vương', spr: 'antlion', s: 1.7, tint: '#ff5a1a', hp: 55, atk: 2.9, def: 2.5, spd: 120, range: 150, cd: 1.6, lv: 52, slam: 6.5, slamColor: '#ff7a1a', sets: ['hoanguc', 'bongdem'] },
+  mathanchianh: { n: 'Ma Thần Chi Ảnh', spr: 'minotaur', s: 1.3, tint: '#8a0a2a', hp: 60, atk: 3.0, def: 2.6, spd: 130, range: 140, cd: 1.6, lv: 62, slam: 6, slamColor: '#ff2244', sets: ['thanhquang', 'mathan'] },
 };
+export const bossSets = (b) => b.sets || (b.set ? [b.set] : []);
 
 export const MAPS = [
   {
@@ -239,7 +328,21 @@ export const MAPS = [
   },
   {
     id: 'nguc', n: 'Ngục Ma Ngưu', tiles: 'dungeon', lv: [20, 30], req: 18, mobs: ['skeleton', 'skeleton_archer', 'skeleton_mage'], boss: 'manguvuong',
-    floor: [16, 19, 36, 47], road: [32, 35], decor: { trees: [73, 73, 98, 99, 100, 101], small: [], rocks: [], misc: [] }, dark: true,
+    floor: [16, 19, 36, 47], plaza: [32, 35], marks: [60, 63], decor: { trees: [73, 73, 98, 99, 100, 101], small: [], rocks: [], misc: [] }, dark: true,
+  },
+  {
+    id: 'tuyet', n: 'Băng Nguyên Tuyết Vực', tiles: 'snowplains', lv: [30, 40], req: 28, mobs: ['ice_ant', 'ice_wyvern', 'frost_zombie'], boss: 'banglong',
+    floor: [16, 31], road: [32, 47], snow: true,
+    decor: { trees: [148, 149, 150, 151, 244, 245, 246, 247], small: [112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127], rocks: [128, 129, 130, 131, 132, 133, 134, 135], misc: [100, 101, 102, 136, 137, 140, 141, 142, 143] },
+  },
+  {
+    id: 'hang', n: 'Hỏa Diệm Động', tiles: 'cave', lv: [40, 50], req: 38, mobs: ['fire_ant', 'antlion', 'antlion_small', 'flame_mage'], boss: 'viemma',
+    floor: [16, 29, 16, 31], plaza: [232, 239], dark: true, mood: '#ffb080',
+    decor: { trees: [145, 146, 147, 148, 149, 153, 133, 135], small: [48, 49, 50, 51, 52, 53, 54, 55], rocks: [144, 150, 151, 152], misc: [128, 129, 130, 131, 132, 134, 162, 163] },
+  },
+  {
+    id: 'madien', n: 'Ma Thần Điện', tiles: 'dungeon', lv: [50, 60], req: 48, mobs: ['minotaur', 'blood_wyvern', 'dark_archer'], boss: 'mathanchianh',
+    floor: [16, 19, 36, 47], plaza: [32, 35], marks: [60, 63], decor: { trees: [73, 73, 98, 99, 100, 101], small: [], rocks: [], misc: [] }, dark: true, mood: '#ff8a8a',
   },
 ];
 
@@ -276,6 +379,7 @@ export const enhCost = (item) => ({
   gold: Math.round(150 * P(item.ilvl) * (item.plus + 1)),
 });
 
-export const EXP_NEED = (lv) => Math.round(120 * Math.pow(1.25, lv - 1));
+// Số quái cần hạ để lên cấp ≈ K(lv): 15 quái ở cấp 1, ~120 ở cấp 20, ~520 ở cấp 50 (cấp 1-20 giống Bản 1-2)
+export const EXP_NEED = (lv) => Math.round(8 * P(lv) * 15 * Math.pow(1.116, Math.min(lv, 20) - 1) * Math.pow(1.05, Math.max(0, lv - 20)));
 export const MAX_LV = 60;
 export const BAG_SIZE = 60;

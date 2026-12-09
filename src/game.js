@@ -1,8 +1,9 @@
 // Lõi game: nhân vật, quái, trùm, đánh nhau, kỹ năng, rơi đồ, tự đánh, lên cấp.
 import {
   P, MAPS, MONSTERS, BOSSES, SKILLS, DROP_W, BOSS_DROP_W, RAR, RARITIES, SETS, EXP_NEED, MAX_LV, BAG_SIZE,
-  BOSS_RESPAWN, BOSS_FIRST, SHARD_PER_DUP, CLASS_SKILLS, setWeapon,
+  BOSS_RESPAWN, BOSS_FIRST, SHARD_PER_DUP, CLASS_SKILLS, setWeapon, bossSets, ARMOR_PIECES, JEWEL_SETS, JEWEL_PIECES, COMBOS, TICKET_TIME,
 } from './data.js';
+import { sfx } from './audio.js';
 import { World, gdist } from './world.js';
 import { needKeys, animDur, need } from './assets.js';
 import { computeStats, makeItem, makeSetItem, weighted, pick, rnd, salvageValue, canEquip, powerDelta, clsOf, dropCls, rightCls, itemCls } from './items.js';
@@ -21,7 +22,9 @@ export class Game {
     this.skills = CLASS_SKILLS[state.cls] || CLASS_SKILLS.chienbinh;
     this.input = { mx: 0, my: 0, attack: false, moving: false };
     this.manualUntil = 0;
-    this.hero = { x: 0, y: 0, dir: 6, anim: 'stance', at: 0, hp: 1, mp: 1, atkCd: 0, swing: 0, swingHit: false, target: null, cds: {}, shield: 0, shieldT: 0, invul: 0, stun: 0, dead: 0, hitN: 0, thanhluyCd: 0, battuCd: 0, regenAcc: 0, potCd: 0 };
+    this.hero = { x: 0, y: 0, dir: 6, anim: 'stance', at: 0, hp: 1, mp: 1, atkCd: 0, swing: 0, swingHit: false, target: null, cds: {}, shield: 0, shieldT: 0, invul: 0, stun: 0, dead: 0, hitN: 0, thanhluyCd: 0, battuCd: 0, regenAcc: 0, potCd: 0,
+      rage: 0, mahoa: 0, nextCrit: false, phucsinhCd: 0, pillarT: 6, meteorT: 4, thanhT: 5, trail: 0, cloneCd: 0, loiCd: 0 };
+    this.clones = []; this.patches = []; this.mapCheck = 0;
     this.recalc();
     this.hero.hp = this.stats.hp; this.hero.mp = this.stats.mp;
     this.loadMap(state.map || 'rung');
@@ -29,6 +32,23 @@ export class Game {
   recalc() {
     this.stats = computeStats(this.st);
     this.hero.hp = Math.min(this.hero.hp, this.stats.hp);
+    // khám phá kết hợp ẩn
+    const st = this.st; st.combos = st.combos || {};
+    for (const id in this.stats.combos) {
+      if (st.combos[id]) continue;
+      st.combos[id] = true;
+      this.ui.banner('KHÁM PHÁ KẾT HỢP ẨN: ' + COMBOS[id].n.toUpperCase(), COMBOS[id].color, COMBOS[id].d);
+      this.ui.log([['[Kết hợp ẩn] ', COMBOS[id].color], [COMBOS[id].n + ' đã được kích hoạt!', '#eee']]);
+      sfx('rare');
+    }
+    // thông báo khi vừa mặc đủ bộ
+    const act = new Set(Object.keys(this.stats.sets).filter((id) => this.stats.sets[id].n >= (SETS[id].jewel ? 3 : 5)));
+    if (this.setActive) for (const id of act) if (!this.setActive.has(id)) {
+      const S = SETS[id], k = S.jewel ? 3 : 5;
+      this.ui.banner('KÍCH HOẠT BỘ ' + S.n.toUpperCase() + ' (' + k + '/' + k + ')', S.color, S.bonus[S.bonus.length - 1][1]);
+      sfx('rare');
+    }
+    this.setActive = act;
   }
   get mapDef() { return MAPS.find((m) => m.id === this.mapId); }
 
@@ -37,14 +57,14 @@ export class Game {
     const m = MAPS.find((x) => x.id === id) || MAPS[0];
     this.mapId = m.id; this.st.map = m.id;
     this.world = new World(m, 11);
-    this.monsters = []; this.loot = []; this.proj = []; this.fx = []; this.hproj = []; this.delayed = [];
+    this.monsters = []; this.loot = []; this.proj = []; this.fx = []; this.hproj = []; this.delayed = []; this.clones = []; this.patches = [];
     const c = this.world.center;
     this.hero.x = c.x; this.hero.y = c.y + 40;
     this.cam = { x: this.hero.x, y: this.hero.y };
     this.bossTimer = BOSS_FIRST; this.boss = null;
     this.spawnAcc = 0;
     const boss = BOSSES[m.boss];
-    this.mapReady = needKeys([...m.mobs.map((k) => MONSTERS[k].spr), boss.spr]).then(() => need('tiles_' + m.tiles));
+    this.mapReady = Promise.all([needKeys([...m.mobs.map((k) => MONSTERS[k].spr), boss.spr]), need('tiles_' + m.tiles)]);
     for (let k = 0; k < 9; k++) this.spawnPack(true);
   }
   monsterLevel() {
@@ -77,7 +97,7 @@ export class Game {
       hpMax: 45 * p * d.hp * mul, atk: 8 * p * d.atk * (elite ? 1.5 : 1), def: 2 * p * d.def,
       spd: d.spd, range: d.range, cd: d.cd, atkCd: rnd() * d.cd, dir: Math.floor(rnd() * 8),
       anim: 'stance', at: rnd() * 2, swing: 0, swingHit: false, stun: 0, para: 0, dots: [], dead: 0,
-      home: { x, y }, wander: 0, wx: x, wy: y, s: elite ? 1.2 : 1, tint: elite ? '#d4a017' : null, hurt: 0,
+      home: { x, y }, wander: 0, wx: x, wy: y, s: (d.s || 1) * (elite ? 1.2 : 1), tint: elite ? '#d4a017' : d.tint || null, hurt: 0, slowHits: 0, frozen: 0,
     };
     mo.hp = mo.hpMax;
     this.monsters.push(mo);
@@ -91,12 +111,13 @@ export class Game {
       kind: m.boss, d: b, x: p.x, y: p.y, lv: b.lv, elite: false, boss: true, name: b.n,
       hpMax: 45 * P0 * b.hp, atk: 8 * P0 * b.atk, def: 2 * P0 * b.def, spd: b.spd, range: b.range, cd: b.cd, atkCd: 1,
       dir: 6, anim: 'stance', at: 0, swing: 0, swingHit: false, stun: 0, para: 0, dots: [], dead: 0, s: b.s, tint: b.tint,
-      home: { ...p }, wander: 0, wx: p.x, wy: p.y, slamCd: b.slam, slam: 0, hurt: 0,
+      home: { ...p }, wander: 0, wx: p.x, wy: p.y, slamCd: b.slam, slam: 0, hurt: 0, slowHits: 0, frozen: 0,
     };
     mo.hp = mo.hpMax;
     this.monsters.push(mo);
     this.boss = mo;
     this.ui.banner('TRÙM ' + b.n.toUpperCase() + ' XUẤT HIỆN!', '#ff6b6b', 'Xem chấm tím trên bản đồ nhỏ');
+    sfx('boss');
     this.ui.log([['[Hệ thống] ', '#ffd27a'], ['Trùm ', '#eee'], [b.n, '#ff7070'], [' đã xuất hiện!', '#eee']]);
   }
 
@@ -107,7 +128,9 @@ export class Game {
     const h = this.hero, S = this.stats;
     this.shake = Math.max(0, this.shake - dt * 30);
     // thời gian hồi
-    h.atkCd -= dt; h.potCd -= dt; h.thanhluyCd -= dt; h.battuCd -= dt;
+    h.atkCd -= dt; h.potCd -= dt; h.thanhluyCd -= dt; h.battuCd -= dt; h.phucsinhCd -= dt; h.cloneCd -= dt; h.loiCd -= dt;
+    if (this.st.bicanh > 0) { this.st.bicanh -= dt; if (this.st.bicanh <= 0) { this.st.bicanh = 0; this.ui.toast([['Vé bí cảnh đã hết giờ', '#ffb4a8']]); } }
+    if (!h.dead) this.updateSetFx(dt);
     for (const k in h.cds) h.cds[k] -= dt;
     if (h.invul > 0) h.invul -= dt;
     if (h.shieldT > 0) { h.shieldT -= dt; if (h.shieldT <= 0) h.shield = 0; }
@@ -140,6 +163,7 @@ export class Game {
     for (const d of this.delayed) { d.t -= dt; if (d.t <= 0) d.fn(); }
     this.delayed = this.delayed.filter((d) => d.t > 0);
     this.updateLoot(dt);
+    this.updateClones(dt);
     for (const f of this.fx) f.t += dt;
     this.fx = this.fx.filter((f) => f.t < f.dur);
     for (const tx of this.texts) { tx.t += dt; tx.y -= dt * (tx.kind === 'crit' ? 30 : 45); }
@@ -147,6 +171,131 @@ export class Game {
     // camera
     this.cam.x += (h.x - this.cam.x) * Math.min(1, dt * 8);
     this.cam.y += (h.y - 40 - this.cam.y) * Math.min(1, dt * 8);
+    // tự đổi sang bản đồ hợp cấp
+    this.mapCheck -= dt;
+    if (this.mapCheck <= 0) { this.mapCheck = 3; this.autoMap(); }
+  }
+  autoMap() {
+    const st = this.st;
+    if (!st.auto || st.settings.autoMap === false || this.hero.dead || st.temp) return;
+    const B = this.boss;
+    if (B && !B.dead && B.hp < B.hpMax && gdist(this.hero.x, this.hero.y, B.x, B.y) < 1200) return; // đang đánh trùm dở
+    const cur = MAPS.findIndex((m) => m.id === this.mapId);
+    let best = cur;
+    MAPS.forEach((m, i) => { if (i > best && st.lv >= m.req + 2) best = i; });
+    if (best > cur) {
+      const m = MAPS[best];
+      this.loadMap(m.id);
+      this.ui.banner(m.n.toUpperCase(), '#ffe7a8', 'Tự đổi bản đồ hợp cấp · Quái cấp ' + m.lv[0] + '–' + m.lv[1]);
+      this.ui.log([['[Hệ thống] ', '#ffd27a'], ['Tự đánh chuyển sang ', '#eee'], [m.n, '#8fd0ff']]);
+    }
+  }
+  // hiệu ứng set chạy theo thời gian: hồi máu Thánh Quang, vệt lửa, mưa thiên thạch, cột sáng, Ma Hóa
+  updateSetFx(dt) {
+    const h = this.hero, S = this.stats, F = S.flags;
+    if (F.thanhRegen) { h.thanhT -= dt; if (h.thanhT <= 0) { h.thanhT = 5; this.heal(S.hp * 0.02); } }
+    if (h.mahoa > 0) {
+      h.mahoa -= dt;
+      if (this.stats.combos.thienma) { h.pillarT -= dt * 3; }
+      if (h.mahoa <= 0) { h.mahoa = 0; this.ui.toast([['Ma Hóa kết thúc', '#ff8a9a']]); }
+    }
+    if (F.hoalo && h.anim === 'run') {
+      h.trail += S.moveSpeed * dt;
+      if (h.trail > 55) { h.trail = 0; this.patches.push({ x: h.x, y: h.y, t: 2.5, tick: 0 }); if (this.patches.length > 40) this.patches.shift(); }
+    }
+    for (const p of this.patches) {
+      p.t -= dt; p.tick -= dt;
+      if (p.tick <= 0) {
+        p.tick = 0.5;
+        for (const m of this.monsters) if (!m.dead && gdist(p.x, p.y, m.x, m.y) < 60 + (m.boss ? 40 : 0)) { this.damage(m, 0.3, { dot: true, noCrit: true, skill: true }); this.burn(m, 1.5); }
+      }
+    }
+    this.patches = this.patches.filter((p) => p.t > 0);
+    if (F.hoangucReso) {
+      h.meteorT -= dt;
+      if (h.meteorT <= 0) {
+        const near = this.monsters.filter((m) => !m.dead && gdist(h.x, h.y, m.x, m.y) < 480 && (!m.boss || this.canBossNow() || !this.st.auto));
+        if (near.length) {
+          h.meteorT = 8;
+          for (let k = 0; k < 3; k++) {
+            const t = near[k % near.length];
+            this.delayed.push({ t: k * 0.25, fn: () => this.meteor(t.x + (rnd() - 0.5) * 60, t.y + (rnd() - 0.5) * 30, 2.2, 150) });
+          }
+        } else h.meteorT = 1;
+      }
+    }
+    if (F.thanhquangReso || (this.stats.combos.thienma && h.mahoa > 0)) {
+      h.pillarT -= dt;
+      if (h.pillarT <= 0) {
+        let t = this.boss && !this.boss.dead && gdist(h.x, h.y, this.boss.x, this.boss.y) < 700 ? this.boss : null;
+        if (!t) for (const m of this.monsters) if (!m.dead && !m.boss && gdist(h.x, h.y, m.x, m.y) < 600 && (!t || m.hp > t.hp)) t = m;
+        if (t) {
+          h.pillarT = 20;
+          this.fx.push({ type: 'pillar', x: t.x, y: t.y, t: 0, dur: 0.9 });
+          this.delayed.push({ t: 0.25, fn: () => { if (!t.dead) this.damage(t, 5, { skill: true }); this.shake = Math.max(this.shake, 8); } });
+          sfx('skill');
+        } else h.pillarT = 1;
+      }
+    }
+  }
+  meteor(x, y, mult, r) {
+    this.fx.push({ type: 'meteor', x, y, t: 0, dur: 0.4 });
+    this.delayed.push({ t: 0.4, fn: () => {
+      this.fx.push({ type: 'burst', x, y, t: 0, dur: 0.5, color: '#ff6a1a', r });
+      this.fx.push({ type: 'quake', x, y, t: 0, dur: 0.5, r, color: '#ff9a3c' });
+      this.shake = Math.max(this.shake, 7);
+      this.areaHit(x, y, r, mult, {}, (m) => this.burn(m, 2));
+      sfx('boom');
+    } });
+  }
+  burn(m, t) {
+    const d = m.dots.find((x) => x.fire);
+    if (d) d.t = Math.max(d.t, t); else m.dots.push({ t, tick: 0.5, dmg: 0.3, color: '#ff9a3c', fire: true });
+  }
+  // phân thân bóng tối
+  spawnClone() {
+    const h = this.hero;
+    if (h.cloneCd > 0 || this.clones.length >= 2) return;
+    h.cloneCd = 5;
+    const side = this.clones.length ? -1 : 1;
+    this.clones.push({ x: h.x + 60 * side, y: h.y + 20, side, t: 5, cd: 0.2, dir: h.dir, anim: 'stance', at: 0, swingDur: 0.4 });
+    this.fx.push({ type: 'burst', x: h.x + 60 * side, y: h.y + 20, t: 0, dur: 0.4, color: '#a07cff', r: 70 });
+  }
+  updateClones(dt) {
+    const h = this.hero;
+    for (const c of this.clones) {
+      c.t -= dt; c.cd -= dt; c.at += dt;
+      const tx = h.x + 60 * c.side, ty = h.y + 20;
+      c.x += (tx - c.x) * Math.min(1, dt * 6); c.y += (ty - c.y) * Math.min(1, dt * 6);
+      if (c.cd <= 0) {
+        const m = this.nearestMonster(c.x, c.y, Math.max(260, this.stats.range), (o) => !o.boss || this.canBossNow() || !this.st.auto);
+        if (m) {
+          c.cd = 0.6; c.dir = DIRS(m.x - c.x, m.y - c.y); c.anim = this.cls.attack; c.at = 0;
+          this.fx.push({ type: 'bolt', x1: c.x, y1: c.y - 50, x2: m.x, y2: m.y - 50, t: 0, dur: 0.2, seed: Math.floor(rnd() * 999), color: '#b89cff' });
+          const d = this.damage(m, 0.6, { clone: true });
+          if (this.stats.combos.huyetanh) this.heal(d * 0.3, false);
+        } else { c.cd = 0.3; if (c.anim !== 'stance' && c.at > 0.4) { c.anim = 'stance'; c.at = 0; } }
+      }
+    }
+    this.clones = this.clones.filter((c) => c.t > 0 && !h.dead);
+  }
+  gainRage(v) {
+    const h = this.hero, S = this.stats;
+    if (!S.flags.mahoa || h.mahoa > 0) return;
+    h.rage = Math.min(100, h.rage + v * (S.combos.thienma ? 2 : 1));
+    if (h.rage >= 100) {
+      h.rage = 0; h.mahoa = S.flags.mathanReso ? 25 : 15; h.mahoaExt = 0;
+      this.ui.banner('MA THẦN GIÁNG THẾ!', '#ff2244', 'Công +60% · kỹ năng +30% trong ' + h.mahoa + ' giây');
+      this.fx.push({ type: 'burst', x: h.x, y: h.y, t: 0, dur: 0.7, color: '#ff2244', r: 220 });
+      this.shake = 12; sfx('boss');
+    }
+  }
+  useTicket() {
+    const st = this.st;
+    if (!st.tickets) { this.ui.toast([['Chưa có Vé bí cảnh (trùm rơi 50%, tinh anh 3%)', '#ffb4a8']]); return; }
+    st.tickets--; st.bicanh = (st.bicanh || 0) + TICKET_TIME;
+    this.ui.banner('BÍ CẢNH MỞ RA!', '#ffd24a', 'Tỉ lệ rơi đồ ×2 trong ' + Math.round(st.bicanh / 60) + ' phút');
+    sfx('rare');
   }
 
   // ---------- Nhân vật ----------
@@ -241,22 +390,32 @@ export class Game {
     if (m.dead) return 0;
     const h = this.hero, S = this.stats;
     let atk = S.atk;
-    if (S.flags.huyetlongReso && h.hp >= S.hp * 0.9) atk *= 1.25;
+    const F = S.flags;
+    if (F.huyetlongReso && h.hp >= S.hp * 0.9) atk *= 1.25;
+    if (h.mahoa > 0) atk *= 1.6;
     let dmg = atk * mult * (0.9 + rnd() * 0.2);
-    if (o.skill) dmg *= 1 + S.skill / 100;
-    const crit = !o.noCrit && rnd() * 100 < S.crit + (o.critBonus || 0);
-    if (crit) dmg *= 1 + S.critd / 100;
+    if (o.skill) dmg *= (1 + S.skill / 100) * (h.mahoa > 0 ? 1.3 : 1);
+    let crit = !o.noCrit && rnd() * 100 < S.crit + (o.critBonus || 0);
+    let triple = false;
+    if (h.nextCrit && !o.noCrit && !o.dot && !o.clone) { crit = true; triple = true; h.nextCrit = false; }
+    if (crit) dmg *= triple ? 3 : 1 + S.critd / 100;
     if (m.para > 0 && S.sp.telet) dmg *= 1.5;
+    if (m.frozen > 0) { if (F.hanbang) dmg *= 1.4; if (o.bolt && S.combos.loibang) { dmg *= 2; if (rnd() < 0.3) this.addText(m.x, m.y - 130 * (m.s || 1), 'VỠ BĂNG', 'status'); } }
+    if (S.combos.banghoa && (m.slow > 0 || m.frozen > 0) && m.dots.some((d) => d.fire)) dmg *= 1.8;
     dmg = Math.max(1, dmg - m.def * 0.5);
     m.hp -= dmg; m.hurt = 0.12;
     this.addText(m.x + (rnd() - 0.5) * 30, m.y - 90 * (m.s || 1), Math.round(dmg), crit ? 'crit' : o.skill ? 'skill' : o.dot ? 'dot' : 'n');
-    if (crit) this.shake = Math.max(this.shake, 4);
+    if (crit) { this.shake = Math.max(this.shake, 4); sfx('crit'); } else if (!o.dot) sfx(o.skill ? 'hit2' : 'hit');
     // hút máu
     if (S.ls > 0 && !o.dot) this.heal(dmg * S.ls / 100, false);
     if (crit && S.flags.longhuyet) this.heal(S.hp * 0.02, false);
+    if (crit && !o.clone && F.clone && rnd() < (F.bongdemReso ? 0.2 : 0.12)) this.spawnClone();
     // hiệu ứng đặc biệt từ đòn thường
     if (o.basic) {
-      if (S.sp.telet && rnd() < 0.12) this.paralyze(m, 1);
+      this.gainRage(2);
+      if (F.loidinh && m.para > 0 && h.loiCd <= 0) { h.loiCd = 0.8; this.chainLightning(m, 3, 1.5, 0); }
+      if ((S.sp.telet && rnd() < 0.12) || (S.para > 0 && rnd() * 100 < S.para)) this.paralyze(m, 1);
+      if (F.burnHit) this.burn(m, 3);
       if (S.sp.setlan && rnd() < 0.12) this.chainLightning(m, 3, 1.2, 0);
       if (S.flags.longhuyet) {
         h.hitN++;
@@ -268,19 +427,31 @@ export class Game {
         }
       }
     }
+    // Băng Hồn: đòn đánh và kỹ năng làm chậm; trúng 3 lần thì đóng băng
+    if (F.bangSlow && (o.basic || (o.skill && !o.dot)) && !o.clone && m.hp > 0) {
+      if (F.hanbang && m.frozen <= 0 && ++m.slowHits >= 3) { m.slowHits = 0; this.freeze(m, 2); }
+      m.slow = Math.max(m.slow || 0, 2);
+    }
     if (!m.boss && !o.dot && m.swing <= 0 && m.stun <= 0) { m.anim = 'hit'; m.at = 0; m.hitT = 0.22; }
     if (m.hp <= 0) this.kill(m);
     return dmg;
+  }
+  freeze(m, t) {
+    const tt = m.boss ? t * 0.35 : t;
+    m.frozen = Math.max(m.frozen, tt); m.stun = Math.max(m.stun, tt);
+    this.addText(m.x, m.y - 120 * (m.s || 1), 'ĐÓNG BĂNG', 'status');
   }
   paralyze(m, t) { const tt = m.boss ? t * 0.5 : t; m.para = Math.max(m.para, tt); this.addText(m.x, m.y - 120 * (m.s || 1), 'TÊ LIỆT', 'status'); }
   stunM(m, t) { m.stun = Math.max(m.stun, m.boss ? t * 0.35 : t); }
   chainLightning(first, n, mult, para) {
     let cur = first; const hitSet = new Set();
+    const boost = this.stats.flags.loithanReso;
+    if (boost) n += 3;
     let px = this.hero.x, py = this.hero.y - 60;
     for (let k = 0; k <= n && cur; k++) {
       hitSet.add(cur);
       this.fx.push({ type: 'bolt', x1: px, y1: py, x2: cur.x, y2: cur.y - 50, t: 0, dur: 0.3, seed: Math.floor(rnd() * 1000), color: '#a8dcff' });
-      this.damage(cur, mult, { skill: true });
+      this.damage(cur, boost ? mult * (1 + 0.2 * k) : mult, { skill: true, bolt: true });
       if (para) this.paralyze(cur, para);
       px = cur.x; py = cur.y - 50;
       cur = this.nearestMonster(cur.x, cur.y, 260, (m) => !hitSet.has(m));
@@ -326,7 +497,8 @@ export class Game {
     const ranged = this.cls.proj;
     const tgt = ranged ? this.nearestMonster(h.x, h.y, 620) : null;
     if (ranged && !tgt) { this.ui.toast([['Không có mục tiêu trong tầm', '#ffb4a8']]); return false; }
-    h.mp -= sk.mp; h.cds[sk.id] = sk.cd;
+    h.mp -= sk.mp; h.cds[sk.id] = sk.cd * (S.flags.loithanReso ? 0.7 : 1);
+    sfx('skill');
     h.swing = h.swingDur = 0.35; h.swingHit = true; h.anim = this.cls.attack; h.at = 0;
     if (tgt) h.dir = DIRS(tgt.x - h.x, tgt.y - h.y);
     const red = S.flags.huyetlongReso;
@@ -445,7 +617,13 @@ export class Game {
   hurtHero(dmg, src = null) {
     const h = this.hero, S = this.stats;
     if (h.dead || h.invul > 0) return;
-    dmg = Math.max(dmg * 0.1, dmg - S.def * 0.5) * (0.9 + rnd() * 0.2);
+    if (S.dodge > 0 && rnd() * 100 < S.dodge) {
+      this.addText(h.x, h.y - 110, 'NÉ', 'status');
+      if (S.flags.amsat) h.nextCrit = true;
+      return;
+    }
+    dmg = Math.max(dmg * 0.1, dmg - S.def * 0.5) * (0.9 + rnd() * 0.2) * (1 - S.dr / 100);
+    this.gainRage(3);
     if (S.flags.hacthietReso && src && !src.dead) { const back = dmg * 0.2; src.hp -= back; if (src.hp <= 0) this.kill(src); }
     if (h.shield > 0) { const a = Math.min(h.shield, dmg); h.shield -= a; dmg -= a; }
     if (dmg <= 0) return;
@@ -458,13 +636,22 @@ export class Game {
     }
     if (h.hp <= 0) {
       if (S.sp.batTu && h.battuCd <= 0) { h.hp = 1; h.invul = 2; h.battuCd = 90; this.ui.banner('BẤT TỬ!', '#ffd27a'); return; }
+      if (S.flags.phucsinh && h.phucsinhCd <= 0) {
+        h.hp = S.hp * 0.5; h.invul = 2; h.phucsinhCd = 180;
+        this.ui.banner('PHỤC SINH!', '#fff1b0', 'Thánh Quang hồi sinh bạn (hồi 3 phút)');
+        this.fx.push({ type: 'pillar', x: h.x, y: h.y, t: 0, dur: 1.0 });
+        if (S.flags.thanhquangReso) this.areaHit(h.x, h.y, 250, 3, { noCrit: true });
+        sfx('level');
+        return;
+      }
       this.die();
     }
   }
   die() {
-    this.deaths = (this.deaths || 0) + 1;
+    this.deaths = (this.deaths || 0) + 1; this.lastDeathT = this.t;
     const h = this.hero;
-    h.hp = 0; h.dead = 4; h.anim = 'die'; h.at = 0; h.swing = 0;
+    h.hp = 0; h.dead = 4; h.anim = 'die'; h.at = 0; h.swing = 0; h.mahoa = 0; h.rage = 0;
+    sfx('die');
     const loss = Math.round(EXP_NEED(this.st.lv) * 0.05);
     this.st.exp = Math.max(0, this.st.exp - loss);
     this.ui.banner('BẠN ĐÃ GỤC NGÃ', '#ff4d4d', 'Hồi sinh sau 4 giây · mất ' + loss + ' EXP');
@@ -571,7 +758,11 @@ export class Game {
     const buyable = Math.floor(st.gold / (400 * P(st.lv))) * 10;
     const pots = Math.min(st.hpPot + buyable, tKill / 1.2);
     const ehp = S.hp * (1 + pots * 0.4) + dps * (S.ls / 100) * tKill + S.hp * (S.regen / 100) * tKill;
-    return ehp / Math.max(1, bdps) / tKill;
+    let r = ehp / Math.max(1, bdps) / tKill;
+    // một cú Dậm Đất gần lấy mạng (máu mỏng) thì coi như nguy hiểm gấp đôi
+    const slamHit = Math.max(B.atk * 0.25, B.atk * 2.5 - S.def * 0.5);
+    if (slamHit > S.hp * 0.7) r *= 0.5;
+    return r;
   }
   canBossNow() {
     const B = this.boss;
@@ -581,6 +772,8 @@ export class Game {
     if (mode === 'always') return true;
     if (!this.oddsT || this.t - this.oddsT > 1) { this.oddsT = this.t; this.odds = this.bossOdds(B); }
     // đang đánh dở thì không bỏ ngang trừ khi quá yếu
+    // vừa gục ngã thì phải chắc thắng hơn mới quay lại đánh
+    if (this.t - (this.lastDeathT || -999) < 90) return this.odds >= 2;
     return this.odds >= (B.hp < B.hpMax ? 1.1 : 1.5);
   }
 
@@ -596,6 +789,7 @@ export class Game {
     }
     m.dots = m.dots.filter((d) => d.t > 0);
     if (m.slow > 0) m.slow -= dt;
+    if (m.frozen > 0) m.frozen -= dt;
     if (m.stun > 0 || m.para > 0) { m.stun -= dt; m.para -= dt; m.anim = 'hit'; m.swing = 0; if (m.slam) m.slam = 0; return; }
     if (m.hitT > 0) { m.hitT -= dt; if (m.hitT <= 0) { m.anim = 'stance'; m.at = 0; } return; }
     const h = this.hero;
@@ -608,7 +802,8 @@ export class Game {
         m.slam -= dt;
         if (m.slam <= 0) {
           m.anim = 'swing'; m.at = 0; m.swing = animDur(m.d.spr, 'swing'); m.swingHit = true;
-          this.fx.push({ type: 'quake', x: m.x, y: m.y, t: 0, dur: 0.6, r: 230, color: '#ff3030' });
+          this.fx.push({ type: 'quake', x: m.x, y: m.y, t: 0, dur: 0.6, r: 230, color: m.d.slamColor || '#ff3030' });
+          sfx('boom');
           this.shake = 14;
           if (gdist(m.x, m.y, h.x, h.y) < 230 && !h.dead) { this.hurtHero(m.atk * 2.5, m); h.stun = 0.8; }
         }
@@ -629,7 +824,7 @@ export class Game {
         if (m.d.ranged) {
           const a = Math.atan2((h.y - 40) - (m.y - 50), h.x - m.x);
           const sp = m.d.ranged === 'arrow' ? 520 : 330;
-          this.proj.push({ x: m.x, y: m.y - 50, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: m.atk, kind: m.d.ranged, t: 0, src: m });
+          this.proj.push({ x: m.x, y: m.y - 50, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: m.atk, kind: m.d.ranged, t: 0, src: m, color: m.d.tint || null });
         } else if (d < m.range + 40 && !h.dead) this.hurtHero(m.atk, m);
       }
       if (m.swing <= 0) { m.anim = 'stance'; m.at = 0; }
@@ -644,7 +839,7 @@ export class Game {
         m.dir = DIRS(h.x - m.x, h.y - m.y);
         if (m.atkCd <= 0) {
           m.atkCd = m.cd;
-          const an = m.d.ranged ? (m.d.ranged === 'arrow' ? 'shoot' : 'cast') : 'swing';
+          const an = m.d.ranim || (m.d.ranged ? (m.d.ranged === 'arrow' ? 'shoot' : 'cast') : 'swing');
           m.anim = an; m.at = 0; m.swing = m.swingDur = Math.max(0.4, animDur(m.d.spr, an)); m.swingHit = false;
         } else if (m.anim !== 'stance') { m.anim = 'stance'; m.at = 0; }
       } else {
@@ -695,12 +890,21 @@ export class Game {
     if (m.lv < st.lv - 5) exp *= 0.3;
     this.gainExp(exp);
     if (S.sp.hutmau) this.heal(S.hp * 0.02, false);
+    if (S.flags.truongsinh) this.heal(S.hp * 0.01, false);
+    if (this.hero.mahoa > 0 && S.flags.mathanReso && this.hero.mahoaExt < 15) { this.hero.mahoa += 1; this.hero.mahoaExt++; } // tối đa thêm 15 giây mỗi lần
+    if (m.frozen > 0 && S.flags.banghonReso) {
+      // nổ băng dây chuyền
+      this.fx.push({ type: 'ice', x: m.x, y: m.y, t: 0, dur: 0.7, r: 170 });
+      const x = m.x, y = m.y;
+      this.delayed.push({ t: 0.05, fn: () => this.areaHit(x, y, 170, 2, { noCrit: true }, (o) => this.freeze(o, 1.5)) });
+    }
     if (m.boss) this.bossDrops(m); else this.drops(m);
     if (m.boss) {
       this.boss = null; this.bossTimer = BOSS_RESPAWN;
       st.bossKills = (st.bossKills || 0) + 1;
       this.shake = 16;
       this.ui.banner('TRÙM ĐÃ BỊ HẠ GỤC', '#ffd27a', m.name + ' sẽ quay lại sau 5 phút');
+      sfx('level');
     }
   }
   gainExp(v) {
@@ -712,6 +916,7 @@ export class Game {
       this.recalc();
       this.hero.hp = this.stats.hp; this.hero.mp = this.stats.mp;
       this.fx.push({ type: 'levelup', x: this.hero.x, y: this.hero.y, t: 0, dur: 1.4 });
+      sfx('level');
       const sk = this.skills.find((s) => s.lv === st.lv);
       this.ui.banner('LÊN CẤP ' + st.lv + '!', '#ffe066', sk ? 'Mở khóa kỹ năng: ' + sk.n : '');
       const mp = MAPS.find((x) => x.req === st.lv);
@@ -725,16 +930,20 @@ export class Game {
     this.loot.push({ kind, x, y, t: 0, ...extra });
   }
   drops(m) {
-    const S = this.stats, n = m.elite ? 2 : 1;
+    const S = this.stats, n = m.elite ? 2 : 1, bc = this.st.bicanh > 0 ? 2 : 1;
     for (let k = 0; k < n; k++) {
-      if (rnd() < 0.15 * (1 + S.drop / 200) || m.elite) {
+      if (rnd() < 0.15 * (1 + S.drop / 200) * bc || m.elite) {
         const w = { ...DROP_W };
-        for (const r of ['hiem', 'suthi', 'huyen']) w[r] *= 1 + S.drop / 100;
+        for (const r of ['hiem', 'suthi', 'huyen']) w[r] *= (1 + S.drop / 100) * (S.flags.taiphu ? 1.1 : 1);
         if (m.elite) { w.thuong = 0; w.huyen *= 2; }
         this.dropAt(m, 'item', { item: makeItem(m.lv, weighted(w), null, dropCls(this.st.cls)) });
       }
     }
-    if (rnd() < 0.4) this.dropAt(m, 'gold', { amount: Math.round(5 * P(m.lv) * (0.8 + rnd() * 0.4) * (1 + S.gold / 100) * (m.elite ? 5 : 1)) });
+    if (rnd() < 0.4) this.dropAt(m, 'gold', { amount: Math.round(5 * P(m.lv) * (0.8 + rnd() * 0.4) * (1 + S.gold / 100) * (m.elite ? 5 : 1) * bc) });
+    if (m.elite) {
+      if (rnd() < 0.03) this.dropAt(m, 'ticket', { amount: 1 });
+      if (rnd() < 0.005 * bc) this.dropJewel(m);
+    }
     if (rnd() < 0.05 || m.elite) this.dropAt(m, 'stone', { amount: 1 + (m.elite ? 2 : 0) });
     if (rnd() < 0.04) this.dropAt(m, 'hp', { amount: 1 });
     if (rnd() < 0.02) this.dropAt(m, 'mp', { amount: 1 });
@@ -746,13 +955,18 @@ export class Game {
     this.dropAt(m, 'stone', { amount: 5 + Math.floor(rnd() * 6) });
     if (rnd() < 0.3) this.dropAt(m, 'protect', { amount: 1 });
     this.dropAt(m, 'hp', { amount: 3 });
-    const setId = m.d.set;
-    if (setId) {
-      if (rnd() < 0.1) this.dropAt(m, 'item', { item: makeSetItem(setId, pick(['head', 'chest', 'hands', 'legs', 'feet']), m.lv, this.st.cls || 'chienbinh') });
-      if (rnd() < 0.03) this.dropAt(m, 'soul', { amount: 1, set: setId });
+    const bc = this.st.bicanh > 0 ? 2 : 1;
+    if (rnd() < 0.5) this.dropAt(m, 'ticket', { amount: 1 });
+    if (rnd() < 0.06 * bc) this.dropJewel(m);
+    const sets = bossSets(m.d);
+    if (sets.length) {
+      const setId = pick(sets);
+      if (rnd() < 0.1 * bc) this.dropAt(m, 'item', { item: makeSetItem(setId, pick(ARMOR_PIECES), m.lv, this.st.cls || 'chienbinh') });
+      if (rnd() < 0.03 * bc) this.dropAt(m, 'soul', { amount: 1, set: pick(sets) });
       this.dropAt(m, 'shard', { amount: 2 + Math.floor(rnd() * 3), set: setId });
     }
   }
+  dropJewel(m) { this.dropAt(m, 'item', { item: makeSetItem(pick(JEWEL_SETS), pick(JEWEL_PIECES), m.lv, null) }); }
   // túi đầy: tự phân giải đồ yếu hơn đồ đang mặc (Hiếm trở xuống, chưa cường hóa)
   autoClean() {
     const st = this.st, base = this.stats.power;
@@ -786,6 +1000,7 @@ export class Game {
     else if (l.kind === 'protect') { st.protect += l.amount; toast([['+ Đá bảo hộ x' + l.amount, '#c084fc']]); }
     else if (l.kind === 'hp') { st.hpPot += l.amount; toast([['+ Bình máu x' + l.amount, '#ff7b6b']]); }
     else if (l.kind === 'mp') { st.mpPot += l.amount; toast([['+ Bình năng lượng x' + l.amount, '#59a8ff']]); }
+    else if (l.kind === 'ticket') { st.tickets = (st.tickets || 0) + l.amount; toast([['+ Vé bí cảnh x' + l.amount, '#ffd24a']]); sfx('rare'); }
     else if (l.kind === 'shard') { st.shards[l.set] = (st.shards[l.set] || 0) + l.amount; toast([['+ Mảnh ' + SETS[l.set].n + ' x' + l.amount, '#2dd4bf']]); }
     else if (l.kind === 'soul') { st.souls[l.set] = (st.souls[l.set] || 0) + 1; toast([['+ Hồn Thần binh ' + SETS[l.set].n, '#ff9a3c']]); this.ui.banner('HỒN THẦN BINH!', '#ff9a3c', 'Dùng để rèn ' + setWeapon(l.set, st.cls).n); }
     else if (l.kind === 'item') {
@@ -807,7 +1022,8 @@ export class Game {
         if (it.set) {
           st.setSeen[it.set] = st.setSeen[it.set] || {}; st.setSeen[it.set][it.piece] = true;
           this.ui.banner('MÓN SET: ' + it.n.toUpperCase(), '#2dd4bf', 'Bộ ' + SETS[it.set].n);
-        } else if (ri >= 4) this.ui.banner(RAR[it.rar].n.toUpperCase() + '!', RAR[it.rar].c, 'Bạn nhận được [' + it.n + ']');
+          sfx('rare');
+        } else if (ri >= 4) { this.ui.banner(RAR[it.rar].n.toUpperCase() + '!', RAR[it.rar].c, 'Bạn nhận được [' + it.n + ']'); sfx('rare'); }
         this.ui.log([['[Hệ thống] ', '#ffd27a'], ['Bạn nhặt được ', '#eee'], ['[' + it.n + ']', it.set ? '#2dd4bf' : RAR[it.rar].c]]);
         if (st.settings.autoEquip && better) this.ui.autoEquipHint(it);
       }

@@ -3,9 +3,11 @@ import {
   ctx, V, text, richLine, wrap, measure, panel, button, bar, slot, roundBtn, hit, glowCircle, ring, icon, fmt, closeBtn, rr, FT,
 } from './gfx.js';
 import {
-  RAR, RARITIES, SLOTS, SLOT_NAME, SETS, SET_COLOR, FUTURE_SETS, SET_PIECE_ICON, SET_PIECE_NAME, SKILLS, MAPS, BOSSES, CLASSES, SET_ICONS, setWeapon,
-  ENH_RATE, ENH_MAX, enhCost, EXP_NEED, BAG_SIZE, SHARD_PER_PIECE, SHARD_PER_WEAPON, SPECIALS, P,
+  RAR, RARITIES, SLOTS, SLOT_NAME, SETS, SET_COLOR, SET_PIECE_ICON, SET_PIECE_NAME, SKILLS, MAPS, BOSSES, CLASSES, SET_ICONS, setWeapon,
+  ENH_RATE, ENH_MAX, enhCost, EXP_NEED, BAG_SIZE, SHARD_PER_PIECE, SHARD_PER_WEAPON, SPECIALS, P, MONSTERS, COMBOS, ARMOR_SETS, JEWEL_SETS,
+  setPieces, setNeed, SET_LOOKS, bossSets,
 } from './data.js';
+import { sfx, setSound } from './audio.js';
 import {
   computeStats, itemPower, powerDelta, equip, unequip, bestEquip, sortBag, salvageValue, affixText, mainStats, canEquip,
   makeSetItem, kindOfSlot, rightCls, itemCls, clsOf,
@@ -52,6 +54,12 @@ export class UI {
     if (h.shield > 0) bar(128, 52, 290 * Math.min(1, h.shield / S.hp), 6, 1, '#cfe0ff', '#7da0e0');
     bar(128, 77, 290, 14, h.mp / S.mp, '#59a8ff', '#123f8e', '');
     text(Math.round(h.mp) + '/' + S.mp, 273, 89, { s: 11, a: 'center', st: 3 });
+    if (S.flags.mahoa) {
+      // thanh Nộ / Ma Hóa
+      const full = h.mahoa > 0, maxT = S.flags.mathanReso ? 25 : 15;
+      bar(290, 132, 144, 12, full ? Math.min(1, h.mahoa / maxT) : h.rage / 100, full ? '#ff2244' : '#c2185b', '#3a0612', '');
+      text(full ? 'MA HÓA ' + Math.ceil(h.mahoa) + 's' : 'NỘ ' + Math.floor(h.rage) + '%', 362, 143, { s: 11, w: 900, a: 'center', c: '#ffe0e6', st: 3 });
+    }
     icon(37, 128, 96, 24);
     text('LỰC CHIẾN', 156, 115, { s: 13, w: 800, c: '#d9c08a' });
     text(fmt(S.power), 238, 116, { s: 20, w: 900, grad: ['#fff2b8', '#ffb000'], st: 4, f: FT });
@@ -105,6 +113,13 @@ export class UI {
     });
     roundBtn(ax - 250, ay + 42, 30, 64, { cnt: 'x' + st.hpPot, lw: 2, fn: () => G.usePotion('hp') });
     roundBtn(ax - 320, ay + 42, 30, 65, { cnt: 'x' + st.mpPot, lw: 2, fn: () => G.usePotion('mp') });
+    // vé bí cảnh
+    const bc = st.bicanh > 0;
+    roundBtn(ax - 390, ay + 42, 30, 224, { cnt: 'x' + (st.tickets || 0), lw: 2, fn: () => G.useTicket(), border: bc ? '#ffd24a' : undefined, glow: bc ? 'rgba(255,210,74,0.6)' : null });
+    if (bc) {
+      const t = Math.ceil(st.bicanh);
+      text('BÍ CẢNH ×2 ' + Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'), W - 120, 252, { s: 14, w: 900, a: 'center', c: '#ffd24a', st: 4 });
+    }
     const on = st.auto;
     const paused = on && G.t < G.manualUntil;
     button(ax - 335, ay - 72, 130, 42, on ? (paused ? 'TỰ ĐÁNH: TẠM' : 'TỰ ĐÁNH: BẬT') : 'TỰ ĐÁNH: TẮT', () => { st.auto = !st.auto; }, { green: on, dark: !on, s: 14, glow: on ? 'rgba(80,255,120,0.5)' : null });
@@ -184,7 +199,7 @@ export class UI {
     const hx = ox + 309, hy = oy + 455;
     ring(hx, hy, 100, '#ffb347', 3, 0.8);
     glowCircle(hx, hy - 110, 170, 'rgba(255,170,60,0.22)');
-    const looks = heroLooks(st.eq), aura = heroAura(S, st.eq);
+    const looks = heroLooks(st.eq, st.gender), aura = heroAura(S, st.eq);
     drawHeroAt({ dir: 6, anim: 'stance', at: G.t }, looks, aura, hx, hy, 1.9, G.t);
     text(st.name || 'Chiến Binh', hx, oy + 90, { s: 22, w: 800, a: 'center', c: '#ffe7a8', st: 4 });
     text(clsOf(st).n + ' · Lv.' + st.lv, hx, oy + 112, { s: 14, w: 600, a: 'center', c: '#c8b894', st: 3 });
@@ -208,7 +223,7 @@ export class UI {
       const x = ox + 66 + (k % 4) * 126, y = oy + 640 + Math.floor(k / 4) * 28;
       text(a, x, y, { s: 13, w: 600, c: '#b9a98a', st: 0 }); text(b, x + 118, y, { s: 14, w: 800, a: 'right', c: '#fff', st: 0 });
     });
-    const setLine = Object.entries(S.sets).filter(([, c]) => c.n >= 2).map(([id, c]) => SETS[id].n + ' ' + c.n + '/5' + (c.weapon ? ' + Thần binh' : '')).join(' · ');
+    const setLine = Object.entries(S.sets).filter(([, c]) => c.n >= 2 || c.weapon).map(([id, c]) => SETS[id].n + ' ' + c.n + '/' + setNeed(id) + (c.weapon ? ' + TB' : '')).join(' · ');
     if (setLine) text('Bộ: ' + setLine, ox + 66, oy + 696, { s: 13, w: 800, c: SET_COLOR, st: 0 });
     // túi đồ
     panel(ox + 610, oy + 20, 540, 700, 'TÚI ĐỒ');
@@ -299,9 +314,9 @@ export class UI {
     if (it.set) {
       const S = SETS[it.set], c = G.stats.sets[it.set] || { n: 0, weapon: false };
       if (!rightCls(st, it)) { y += 24; text('Món này của ' + CLASSES[itemCls(it)].n + ' — phân giải để lấy mảnh', tx + 24, y, { s: 13, w: 800, c: '#ff6b6b', st: 0 }); }
-      sec('BỘ ' + S.n.toUpperCase() + ' (' + c.n + '/5' + (c.weapon ? ' + Thần binh' : '') + ')');
+      sec('BỘ ' + S.n.toUpperCase() + ' (' + c.n + '/' + setNeed(it.set) + (c.weapon ? ' + Thần binh' : '') + ')');
       for (const [n, d] of S.bonus) wrap('(' + n + ') ' + d, tw - 50, 13).forEach((ln, k) => { y += k ? 17 : 21; text(ln, tx + 24, y, { s: 13, w: 700, c: c.n >= n ? SET_COLOR : '#6f7a78', st: 0 }); });
-      wrap('(Thần binh) ' + S.reso, tw - 50, 13).forEach((ln, k) => { y += k ? 17 : 21; text(ln, tx + 24, y, { s: 13, w: 700, c: c.n >= 5 && c.weapon ? '#ff9a3c' : '#6f7a78', st: 0 }); });
+      if (S.reso) wrap('(Thần binh) ' + S.reso, tw - 50, 13).forEach((ln, k) => { y += k ? 17 : 21; text(ln, tx + 24, y, { s: 13, w: 700, c: c.n >= 5 && c.weapon ? '#ff9a3c' : '#6f7a78', st: 0 }); });
     }
     // nút
     const by = ty + th - 60;
@@ -426,76 +441,140 @@ export class UI {
       else { it.plus--; sub = 'Tụt về +' + it.plus; }
     } else sub = 'Giữ nguyên +' + it.plus;
     this.enhFx = { ok, t: 0, sub };
+    sfx(ok ? 'enh_ok' : 'enh_fail');
     G.recalc();
   }
 
-  // Set đồ
+  // Set đồ: danh sách bên trái, chi tiết bên phải
   setsScreen() {
     const G = this.G, st = G.st;
-    const ox = Math.round((V.W - 1300) / 2), oy = Math.round((V.H - 700) / 2);
-    panel(ox, oy, 1300, 700, 'BỘ SƯU TẬP SET ĐỒ', { close: () => { this.screen = null; } });
+    const ox = Math.round((V.W - 1300) / 2), oy = Math.round((V.H - 710) / 2);
+    panel(ox, oy, 1300, 710, 'BỘ SƯU TẬP SET ĐỒ', { close: () => { this.screen = null; } });
+    const cls = st.cls || 'chienbinh';
     const mine = (it, id, piece) => it && it.set === id && it.piece === piece && rightCls(st, it);
     const owned = (id, piece) => st.bag.find((it) => mine(it, id, piece)) || Object.values(st.eq).find((it) => mine(it, id, piece));
-    const cls = st.cls || 'chienbinh';
-    Object.entries(SETS).forEach(([id, S], k) => {
-      const x = ox + 24 + k * 630, y = oy + 62, w = 622, h = 540;
-      ctx.save(); rr(x, y, w, h, 10); ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fill(); ctx.strokeStyle = S.color; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
-      text('BỘ ' + S.n.toUpperCase(), x + 20, y + 36, { s: 24, w: 900, f: FT, grad: ['#fff', S.color], st: 4 });
-      text('Cấp ' + S.lv + '+ · Rơi từ trùm ' + BOSSES[S.boss].n, x + w - 20, y + 34, { s: 13, w: 700, a: 'right', c: '#c8b894', st: 0 });
-      const c = G.stats.sets[id] || { n: 0, weapon: false };
-      const pieces = ['head', 'chest', 'hands', 'legs', 'feet'];
-      pieces.forEach((p, i) => {
-        const o = owned(id, p);
-        slot(x + 20 + i * 86, y + 58, 70, SET_ICONS[cls][p], o ? 'suthi' : null, o ? o.plus : 0, { set: !!o, dim: !o, label: SET_PIECE_NAME[p], eq: o && Object.values(st.eq).includes(o) });
-      });
-      const ow = owned(id, 'weapon');
-      slot(x + 20 + 5 * 86 + 26, y + 58, 70, setWeapon(id, cls).icon, ow ? 'huyen' : null, ow ? ow.plus : 0, { set: !!ow, dim: !ow, label: 'Thần binh', eq: ow && Object.values(st.eq).includes(ow) });
-      let yy = y + 176;
-      text('Đang mặc: ' + c.n + '/5' + (c.weapon ? ' + Thần binh' : ''), x + 20, yy, { s: 15, w: 800, c: SET_COLOR, st: 0 });
-      for (const [n, d] of S.bonus) wrap('(' + n + ' món) ' + d, w - 40, 14).forEach((ln, i) => { yy += i ? 19 : 26; text(ln, x + 20, yy, { s: 14, w: 700, c: c.n >= n ? '#7dfce0' : '#7b8582', st: 0 }); });
-      wrap('(5 món + ' + setWeapon(id, cls).n + ') ' + S.reso, w - 40, 14).forEach((ln, i) => { yy += i ? 19 : 26; text(ln, x + 20, yy, { s: 14, w: 700, c: c.n >= 5 && c.weapon ? '#ffb86b' : '#7b8582', st: 0 }); });
-      // nguyên liệu
-      yy = y + h - 120;
-      icon(69, x + 20, yy, 30); text('Mảnh ' + S.n + ': ' + (st.shards[id] || 0), x + 56, yy + 21, { s: 15, w: 800, c: SET_COLOR, st: 0 });
-      icon(70, x + 300, yy, 30); text('Hồn Thần binh: ' + (st.souls[id] || 0), x + 336, yy + 21, { s: 15, w: 800, c: '#ff9a3c', st: 0 });
-      const missing = pieces.find((p) => !owned(id, p));
-      const canPiece = missing && (st.shards[id] || 0) >= SHARD_PER_PIECE;
-      button(x + 20, yy + 46, 280, 46, missing ? 'Ghép ' + SET_PIECE_NAME[missing] + ' (' + SHARD_PER_PIECE + ' mảnh)' : 'Đã đủ 5 món', () => {
-        st.shards[id] -= SHARD_PER_PIECE;
-        const it = makeSetItem(id, missing, S.lv, cls); st.bag.push(it);
-        this.banner('GHÉP THÀNH CÔNG', SET_COLOR, it.n);
-      }, { disabled: !canPiece, green: canPiece, s: 15 });
-      const canW = !ow && (st.shards[id] || 0) >= SHARD_PER_WEAPON && (st.souls[id] || 0) >= 1;
-      button(x + 310, yy + 46, 292, 46, ow ? 'Đã có Thần binh' : 'Rèn Thần binh (' + SHARD_PER_WEAPON + ' mảnh + 1 Hồn)', () => {
-        st.shards[id] -= SHARD_PER_WEAPON; st.souls[id]--;
-        const it = makeSetItem(id, 'weapon', S.lv, cls); st.bag.push(it);
-        this.banner('RÈN THẦN BINH!', '#ff9a3c', it.n);
-      }, { disabled: !canW, s: 14 });
+    const list = [...ARMOR_SETS, ...JEWEL_SETS, 'combos'];
+    if (!this.setSel || !list.includes(this.setSel)) this.setSel = list.find((id) => id !== 'combos' && G.stats.sets[id]) || 'hacthiet';
+    list.forEach((id, k) => {
+      const x = ox + 18, y = oy + 58 + k * 53, w = 300, on = this.setSel === id;
+      ctx.save(); rr(x, y, w, 48, 8); ctx.fillStyle = on ? 'rgba(255,220,140,0.14)' : 'rgba(0,0,0,0.35)'; ctx.fill();
+      if (on) { ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 2; ctx.stroke(); } ctx.restore();
+      hit(x, y, w, 48, () => { this.setSel = id; });
+      if (id === 'combos') {
+        icon(0, x + 6, y + 5, 38);
+        const nd = Object.keys(st.combos || {}).length;
+        text('Kết hợp ẩn', x + 52, y + 22, { s: 16, w: 800, c: '#ffd0e0', st: 3 });
+        text('Đã khám phá ' + nd + '/' + Object.keys(COMBOS).length, x + 52, y + 40, { s: 12, w: 600, c: '#b9a98a', st: 0 });
+        return;
+      }
+      const S = SETS[id], c = G.stats.sets[id] || { n: 0, weapon: false };
+      const ps = setPieces(id), have = ps.filter((p) => owned(id, p)).length + (S.jewel ? 0 : owned(id, 'weapon') ? 1 : 0);
+      icon(S.jewel ? S.jewels.neck.icon : setWeapon(id, cls).icon, x + 6, y + 5, 38);
+      text(S.n, x + 52, y + 22, { s: 16, w: 800, c: S.color, st: 3 });
+      text((S.jewel ? 'Trang sức' : 'Cấp ' + S.lv + '+') + ' · có ' + have + '/' + (ps.length + (S.jewel ? 0 : 1)), x + 52, y + 40, { s: 12, w: 600, c: '#b9a98a', st: 0 });
+      const need = setNeed(id);
+      if (c.n > 0 || c.weapon) text(c.n + '/' + need + (c.weapon ? '+TB' : ''), x + w - 10, y + 30, { s: 14, w: 900, a: 'right', c: c.n >= need ? '#7dfce0' : SET_COLOR, st: 3 });
     });
-    text('Sắp ra mắt: ' + FUTURE_SETS.join(' · '), ox + 650, oy + 636, { s: 15, w: 700, a: 'center', c: '#9a8f7a', st: 0 });
-    text('Món set trùng tự đổi thành 10 mảnh. Trùm có set rơi: 10% món set, 3% Hồn Thần binh, luôn rơi vài mảnh.', ox + 650, oy + 664, { s: 13, w: 600, a: 'center', c: '#7a7060', st: 0 });
+    const x = ox + 340, y = oy + 58, w = 940, h = 636;
+    ctx.save(); rr(x, y, w, h, 10); ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.fill(); ctx.restore();
+    if (this.setSel === 'combos') { this.combosDetail(x, y, w, h); return; }
+    const id = this.setSel, S = SETS[id], c = G.stats.sets[id] || { n: 0, weapon: false }, need = setNeed(id);
+    ctx.save(); rr(x, y, w, h, 10); ctx.strokeStyle = S.color; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+    text('BỘ ' + S.n.toUpperCase(), x + 24, y + 42, { s: 30, w: 900, f: FT, grad: ['#fff', S.color], st: 5 });
+    const bossIds = Object.keys(BOSSES).filter((b) => bossSets(BOSSES[b]).includes(id));
+    const src = S.jewel ? 'Rơi từ mọi trùm (6%) và quái tinh anh (0,5%)' : 'Cấp ' + S.lv + '+ · Rơi từ trùm ' + bossIds.map((b) => BOSSES[b].n + ' (' + (MAPS.find((m) => m.boss === b) || {}).n + ')').join(', ');
+    text(src, x + 24, y + 68, { s: 14, w: 700, c: '#c8b894', st: 0, maxW: 600 });
+    // xem trước nhân vật mặc đủ bộ
+    if (!S.jewel) {
+      const fake = {};
+      for (const p of setPieces(id)) fake[p] = { look: SET_LOOKS[cls][p], set: id };
+      fake.weapon = { look: setWeapon(id, cls).look, set: id };
+      const px = x + w - 130, py = y + 300;
+      glowCircle(px, py - 80, 140, S.color + '44');
+      ring(px, py, 64, S.color, 3, 0.8);
+      drawHeroAt({ dir: Math.floor(G.t / 0.9) % 8, anim: 'stance', at: G.t }, heroLooks(fake, st.gender), { maxPlus: 0, set: id, wings: true }, px, py, 1.5, G.t);
+    }
+    const ps = setPieces(id);
+    ps.forEach((p, i) => {
+      const o = owned(id, p);
+      const ic = S.jewel ? S.jewels[p].icon : SET_ICONS[cls][p];
+      slot(x + 24 + i * 92, y + 92, 76, ic, o ? 'suthi' : null, o ? o.plus : 0, { set: !!o, dim: !o, label: SET_PIECE_NAME[p], eq: o && Object.values(st.eq).includes(o) });
+    });
+    const ow = !S.jewel && owned(id, 'weapon');
+    if (!S.jewel) slot(x + 24 + 5 * 92 + 24, y + 92, 76, setWeapon(id, cls).icon, ow ? 'huyen' : null, ow ? ow.plus : 0, { set: !!ow, dim: !ow, label: 'Thần binh', eq: ow && Object.values(st.eq).includes(ow) });
+    let yy = y + 214;
+    text('Đang mặc: ' + c.n + '/' + need + (c.weapon ? ' + ' + setWeapon(id, cls).n : ''), x + 24, yy, { s: 16, w: 800, c: SET_COLOR, st: 0 });
+    const tw = S.jewel ? w - 48 : w - 300;
+    for (const [n, d] of S.bonus) wrap('(' + n + ' món) ' + d, tw, 15).forEach((ln, i) => { yy += i ? 21 : 30; text(ln, x + 24, yy, { s: 15, w: 700, c: c.n >= n ? '#7dfce0' : '#8a9592', st: 0 }); });
+    if (S.reso) wrap('(' + need + ' món + ' + setWeapon(id, cls).n + ') ' + S.reso, tw, 15).forEach((ln, i) => { yy += i ? 21 : 30; text(ln, x + 24, yy, { s: 15, w: 700, c: c.n >= 5 && c.weapon ? '#ffb86b' : '#8a9592', st: 0 }); });
+    // kết hợp ẩn liên quan (chỉ hiện khi đã khám phá)
+    for (const cid in COMBOS) {
+      const C = COMBOS[cid];
+      if ((C.w === id || C.s === id) && (st.combos || {})[cid]) { yy += 30; wrap('Kết hợp ẩn ' + C.n + ': ' + C.d, tw, 14).forEach((ln, i) => { yy += i ? 19 : 0; text(ln, x + 24, yy, { s: 14, w: 700, c: G.stats.combos[cid] ? C.color : '#8a7f86', st: 0 }); }); }
+    }
+    // nguyên liệu + ghép
+    const by = y + h - 112;
+    ctx.fillStyle = 'rgba(200,160,80,0.3)'; ctx.fillRect(x + 20, by - 14, w - 40, 1);
+    icon(69, x + 24, by, 30); text('Mảnh ' + S.n + ': ' + (st.shards[id] || 0), x + 60, by + 21, { s: 15, w: 800, c: SET_COLOR, st: 0 });
+    if (!S.jewel) { icon(70, x + 330, by, 30); text('Hồn Thần binh: ' + (st.souls[id] || 0), x + 366, by + 21, { s: 15, w: 800, c: '#ff9a3c', st: 0 }); }
+    const missing = ps.find((p) => !owned(id, p));
+    const canPiece = missing && (st.shards[id] || 0) >= SHARD_PER_PIECE;
+    const bossLv = bossIds.length ? Math.min(...bossIds.map((b) => BOSSES[b].lv)) : 60;
+    const ilvl = S.jewel ? Math.max(S.lv, st.lv) : Math.max(S.lv, Math.min(st.lv, bossLv));
+    button(x + 24, by + 44, 300, 48, missing ? 'Ghép ' + SET_PIECE_NAME[missing] + ' (' + SHARD_PER_PIECE + ' mảnh)' : 'Đã đủ các món', () => {
+      st.shards[id] -= SHARD_PER_PIECE;
+      const it = makeSetItem(id, missing, ilvl, cls); st.bag.push(it);
+      this.banner('GHÉP THÀNH CÔNG', SET_COLOR, it.n); sfx('rare');
+    }, { disabled: !canPiece, green: canPiece, s: 16 });
+    if (!S.jewel) {
+      const canW = !ow && (st.shards[id] || 0) >= SHARD_PER_WEAPON && (st.souls[id] || 0) >= 1;
+      button(x + 336, by + 44, 340, 48, ow ? 'Đã có Thần binh' : 'Rèn Thần binh (' + SHARD_PER_WEAPON + ' mảnh + 1 Hồn)', () => {
+        st.shards[id] -= SHARD_PER_WEAPON; st.souls[id]--;
+        const it = makeSetItem(id, 'weapon', ilvl, cls); st.bag.push(it);
+        this.banner('RÈN THẦN BINH!', '#ff9a3c', it.n); sfx('rare');
+      }, { disabled: !canW, s: 15 });
+    }
+    text('Món trùng tự đổi 10 mảnh · Trùm: 10% món set, 3% Hồn, luôn rơi mảnh', x + w - 24, by + 21, { s: 12, w: 600, a: 'right', c: '#8a8070', st: 0 });
+  }
+  combosDetail(x, y, w, h) {
+    const G = this.G, st = G.st, cls = st.cls || 'chienbinh', found = st.combos || {};
+    text('KẾT HỢP ẨN', x + 24, y + 42, { s: 30, w: 900, f: FT, grad: ['#fff', '#ffb0d0'], st: 5 });
+    wrap('Mặc Thần binh của một bộ cùng ít nhất 3 món của một bộ KHÁC có thể đánh thức sức mạnh bí ẩn. Hãy tự thử để khám phá!', w - 48, 15).forEach((ln, i) => text(ln, x + 24, y + 72 + i * 21, { s: 15, w: 700, c: '#c8b894', st: 0 }));
+    Object.entries(COMBOS).forEach(([id, C], k) => {
+      const yy = y + 130 + k * 118, f = found[id], act = G.stats.combos[id];
+      ctx.save(); rr(x + 20, yy, w - 40, 104, 10); ctx.fillStyle = act ? 'rgba(255,180,220,0.12)' : 'rgba(0,0,0,0.35)'; ctx.fill(); ctx.strokeStyle = f ? C.color : '#4a4238'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+      if (!f) {
+        icon(0, x + 36, yy + 26, 52);
+        text('???', x + 104, yy + 46, { s: 26, w: 900, f: FT, c: '#8a7f76', st: 3 });
+        text('Gợi ý: Thần binh ' + SETS[C.w].n.replace(/./g, (ch, i) => (i ? '•' : ch)) + ' + 3 món bộ ' + SETS[C.s].n.replace(/./g, (ch, i) => (i ? '•' : ch)), x + 104, yy + 76, { s: 14, w: 600, c: '#7a7060', st: 0 });
+        return;
+      }
+      icon(setWeapon(C.w, cls).icon, x + 36, yy + 26, 52);
+      text(C.n.toUpperCase() + (act ? '  · ĐANG KÍCH HOẠT' : ''), x + 104, yy + 36, { s: 22, w: 900, f: FT, grad: ['#fff', C.color], st: 4 });
+      text(setWeapon(C.w, cls).n + ' + 3 món bộ ' + SETS[C.s].n, x + 104, yy + 60, { s: 14, w: 700, c: '#e8d6b0', st: 0 });
+      text(C.d, x + 104, yy + 84, { s: 14, w: 700, c: act ? C.color : '#a89aa0', st: 0, maxW: w - 140 });
+    });
   }
 
   // Bản đồ
   mapScreen() {
     const G = this.G, st = G.st;
-    const ox = Math.round((V.W - 1200) / 2), oy = Math.round((V.H - 560) / 2);
-    panel(ox, oy, 1200, 560, 'CHỌN BẢN ĐỒ', { close: () => { this.screen = null; } });
+    const ox = Math.round((V.W - 1260) / 2), oy = Math.round((V.H - 700) / 2);
+    panel(ox, oy, 1260, 700, 'CHỌN BẢN ĐỒ', { close: () => { this.screen = null; } });
     MAPS.forEach((m, k) => {
-      const x = ox + 24 + k * 390, y = oy + 62, w = 372, h = 470;
+      const x = ox + 22 + (k % 3) * 408, y = oy + 58 + Math.floor(k / 3) * 316, w = 396, h = 304;
       const cur = G.mapId === m.id, ok = st.lv >= m.req;
       ctx.save(); rr(x, y, w, h, 10); ctx.fillStyle = cur ? 'rgba(255,210,120,0.12)' : 'rgba(0,0,0,0.4)'; ctx.fill(); ctx.strokeStyle = cur ? '#fff3b0' : '#7a6440'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
-      text(m.n, x + w / 2, y + 44, { s: 24, w: 900, a: 'center', f: FT, grad: ['#fff3c4', '#e0b252'], st: 4 });
-      text('Quái cấp ' + m.lv[0] + '–' + m.lv[1], x + w / 2, y + 74, { s: 15, w: 700, a: 'center', c: '#e8d6b0', st: 0 });
-      const b = BOSSES[m.boss];
-      text('Trùm: ' + b.n + ' (Lv.' + b.lv + ')', x + w / 2, y + 112, { s: 15, w: 800, a: 'center', c: '#ff8a80', st: 0 });
-      text(b.set ? 'Rơi set: ' + SETS[b.set].n : 'Rơi đồ Hiếm trở lên', x + w / 2, y + 138, { s: 14, w: 700, a: 'center', c: b.set ? SET_COLOR : '#9fc4ff', st: 0 });
-      const mobs = m.mobs.map((k2) => ({ goblin: 'Yêu Tinh', zombie: 'Xác Sống', skeleton_weak: 'Xương Khô', goblin_elite: 'Yêu Tinh Chiến', skeleton: 'Kỵ Sĩ Xương', skeleton_archer: 'Cung Thủ Xương', skeleton_mage: 'Pháp Sư Xương' })[k2]);
-      wrap('Quái: ' + mobs.join(', '), w - 40, 14).forEach((ln, i) => text(ln, x + w / 2, y + 176 + i * 20, { s: 14, w: 600, a: 'center', c: '#b9a98a', st: 0 }));
-      text(m.dark ? 'Ngục tối · nguy hiểm' : 'Ngoài trời', x + w / 2, y + 240, { s: 13, w: 600, a: 'center', c: '#8a8070', st: 0 });
-      if (!ok) text('Yêu cầu cấp ' + m.req, x + w / 2, y + 380, { s: 18, w: 900, a: 'center', c: '#ff6b6b', st: 3 });
-      button(x + 60, y + h - 70, w - 120, 50, cur ? 'ĐANG Ở ĐÂY' : 'DỊCH CHUYỂN', () => { G.loadMap(m.id); this.screen = null; this.banner(m.n.toUpperCase(), '#ffe7a8', 'Quái cấp ' + m.lv[0] + '–' + m.lv[1]); }, { disabled: cur || !ok, s: 18 });
+      text(m.n, x + w / 2, y + 38, { s: 23, w: 900, a: 'center', f: FT, grad: ['#fff3c4', '#e0b252'], st: 4, maxW: w - 20 });
+      text('Quái cấp ' + m.lv[0] + '–' + m.lv[1] + (m.dark ? ' · Hang tối' : ''), x + w / 2, y + 64, { s: 14, w: 700, a: 'center', c: '#e8d6b0', st: 0 });
+      const b = BOSSES[m.boss], bs = bossSets(b);
+      text('Trùm: ' + b.n + ' (Lv.' + b.lv + ')', x + w / 2, y + 96, { s: 15, w: 800, a: 'center', c: '#ff8a80', st: 0 });
+      text(bs.length ? 'Rơi set: ' + bs.map((i) => SETS[i].n).join(', ') : 'Rơi đồ Hiếm trở lên', x + w / 2, y + 120, { s: 14, w: 700, a: 'center', c: bs.length ? SET_COLOR : '#9fc4ff', st: 0 });
+      wrap('Quái: ' + m.mobs.map((k2) => MONSTERS[k2].n).join(', '), w - 40, 13).forEach((ln, i) => text(ln, x + w / 2, y + 152 + i * 19, { s: 13, w: 600, a: 'center', c: '#b9a98a', st: 0 }));
+      if (!ok) text('Yêu cầu cấp ' + m.req, x + w / 2, y + 214, { s: 17, w: 900, a: 'center', c: '#ff6b6b', st: 3 });
+      button(x + 60, y + h - 64, w - 120, 46, cur ? 'ĐANG Ở ĐÂY' : 'DỊCH CHUYỂN', () => { G.loadMap(m.id); this.screen = null; this.banner(m.n.toUpperCase(), '#ffe7a8', 'Quái cấp ' + m.lv[0] + '–' + m.lv[1]); }, { disabled: cur || !ok, s: 17 });
     });
+    text('Tự đánh sẽ tự chuyển sang bản đồ mới khi cao hơn cấp yêu cầu 2 cấp (tắt được trong Cài đặt)', ox + 630, oy + 690, { s: 12, w: 600, a: 'center', c: '#8a8070', st: 0 });
   }
 
   // Cài đặt
@@ -525,8 +604,10 @@ export class UI {
     if (G.boss && !G.boss.dead && bm === 'smart') text(G.canBossNow() ? 'Trùm hiện tại: ĐỦ SỨC' : 'Trùm hiện tại: CHƯA ĐỦ SỨC', ox + 660, y, { s: 13, w: 800, c: G.canBossNow() ? '#4ade80' : '#ff8a7a', st: 0 });
     y += 50;
     toggle('Tự mặc đồ mạnh hơn khi nhặt', se.autoEquip, () => { se.autoEquip = !se.autoEquip; });
+    toggle('Âm thanh', se.sound !== false, () => { se.sound = se.sound === false; setSound(se.sound); }, ox + 470);
     y += 42;
     toggle('Tự uống bình cả khi điều khiển tay', st.autoPot, () => { st.autoPot = !st.autoPot; });
+    toggle('Tự đổi sang bản đồ hợp cấp', se.autoMap !== false, () => { se.autoMap = se.autoMap === false; }, ox + 470);
     y += 54;
     button(ox + 40, y - 26, 200, 42, 'Toàn màn hình', () => { const d = document.documentElement; try { (d.requestFullscreen ? d.requestFullscreen() : Promise.resolve()).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (e) { /* không hỗ trợ */ } }, { s: 15 });
     button(ox + 250, y - 26, 200, 42, 'Lưu game ngay', () => { this.save(); this.toast([['Đã lưu', '#4ade80']]); }, { s: 15, dark: true });
