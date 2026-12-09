@@ -70,8 +70,10 @@ File này được Claude Code tự đọc ở mọi phiên (web, desktop, CLI).
 ### 2026-12-09 — Phiên build Bản 1
 - Chủ dự án nói "Bắt đầu làm" => đã build Bản 1 (xem "Trạng thái dự án"). Đã sửa: tự đánh lao vào trùm quá cấp,
   kẹt vật cản / mục tiêu không tới được, lên cấp quá nhanh, túi đầy, thanh máu trùm đè nút menu.
-- Đang dở / việc tiếp theo: đưa link chơi trên điện thoại (bật GitHub Pages cho repo — cần chủ dự án đồng ý, hoặc
-  đăng bản chơi thử); chờ chủ dự án chơi thử và góp ý. Sau đó Bản 2 (thêm lớp nhân vật, thêm set, bản đồ), Bản 3 (APK).
+- Đã đăng bản chơi thử (riêng tư, chỉ chủ dự án xem được): https://claude.ai/artifact/LrYDEY2i98Z4nSxiXvg8pi
+  (slug a0c8504d-81df-45f3-8676-a268a242a8b3). Sửa code xong thì đăng lại bằng publish_files với slug này.
+  Phương án khác: bật GitHub Pages cho repo (chưa làm, cần chủ dự án đồng ý).
+- Việc tiếp theo: chờ chủ dự án chơi thử và góp ý. Sau đó Bản 2 (thêm lớp nhân vật, thêm set, bản đồ), Bản 3 (APK).
 - Chưa làm: tự đổi bản đồ khi đủ cấp (người chơi tự chọn ở nút Bản đồ), âm thanh.
 
 ## Đề xuất game idle: "Tiệm Phở Nhà Mình" (chưa duyệt)

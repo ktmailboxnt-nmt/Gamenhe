@@ -518,10 +518,10 @@ export class UI {
     y += 42;
     toggle('Tự uống bình cả khi điều khiển tay', st.autoPot, () => { st.autoPot = !st.autoPot; });
     y += 54;
-    button(ox + 40, y - 26, 200, 42, 'Toàn màn hình', () => { const d = document.documentElement; (d.requestFullscreen ? d.requestFullscreen() : Promise.resolve()).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); }, { s: 15 });
+    button(ox + 40, y - 26, 200, 42, 'Toàn màn hình', () => { const d = document.documentElement; try { (d.requestFullscreen ? d.requestFullscreen() : Promise.resolve()).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (e) { /* không hỗ trợ */ } }, { s: 15 });
     button(ox + 250, y - 26, 200, 42, 'Lưu game ngay', () => { this.save(); this.toast([['Đã lưu', '#4ade80']]); }, { s: 15, dark: true });
     const conf = this.confirm === 'reset';
-    button(ox + 640, y - 26, 220, 42, conf ? 'Nhấn lần nữa để xóa!' : 'Chơi lại từ đầu', () => { if (!conf) { this.confirm = 'reset'; return; } localStorage.removeItem('gamenhe_save_v1'); location.reload(); }, { red: true, s: 14 });
+    button(ox + 640, y - 26, 220, 42, conf ? 'Nhấn lần nữa để xóa!' : 'Chơi lại từ đầu', () => { if (!conf) { this.confirm = 'reset'; return; } try { localStorage.removeItem('gamenhe_save_v1'); } catch (e) { /* bỏ qua */ } location.reload(); }, { red: true, s: 14 });
     y += 60;
     const pt = Math.floor((st.playTime || 0) / 60);
     text('Đã chơi: ' + Math.floor(pt / 60) + ' giờ ' + (pt % 60) + ' phút · Quái đã hạ: ' + fmt(st.kills || 0) + ' · Trùm đã hạ: ' + (st.bossKills || 0), ox + 40, y, { s: 14, w: 600, c: '#b9a98a', st: 0 });

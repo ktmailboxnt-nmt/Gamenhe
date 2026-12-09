@@ -162,7 +162,7 @@ function startGame() {
   phase = 'play';
   const d = document.documentElement;
   if (d.requestFullscreen && !document.fullscreenElement && matchMedia('(pointer:coarse)').matches) {
-    d.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {});
+    try { d.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (e) { /* không hỗ trợ */ }
   }
   if (!G.st.started) {
     G.st.started = true;
@@ -214,7 +214,7 @@ requestAnimationFrame(frame);
 boot();
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* khung nhúng không cho dùng */ }
 }
 // để thử nghiệm
 window.__game = () => G;
