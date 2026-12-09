@@ -44,7 +44,15 @@ File này được Claude Code tự đọc ở mọi phiên (web, desktop, CLI).
   (codeload/opengameart/kenney bị chặn). Có: nhân vật 8 hướng ghép lớp trang bị (mặc đồ nào hiện đồ đó),
   quái (skeleton, goblin, zombie…), bộ ô nền dungeon/grassland/cave/snowplains. Chất lượng đã xem: tốt.
   Phương án Võ Lâm: không có bộ hình kiếm hiệp miễn phí tương đương => phải vẽ bằng code, xấu hơn nhiều.
-  Chờ chủ dự án chọn + "làm đi".
+- Chủ dự án xin xem 5 ảnh sơ bộ. Đã dựng 5 ảnh minh họa (màn hình ngang 1600x740, ghép từ hình Flare + giao diện
+  vẽ bằng canvas, chụp bằng Playwright): 1) farm quái, 2) hạ trùm rơi đồ (Tối thượng), 3) nhân vật + túi đồ +
+  bảng chi tiết đồ, 4) cường hóa, 5) đánh trùm (Ma Ngưu Vương, vùng đỏ cảnh báo, tê liệt).
+  Ảnh và code dựng ảnh nằm ở thư mục tạm của phiên cloud (KHÔNG có trong repo).
+  Ghi chú kỹ thuật đã kiểm chứng khi dựng ảnh: file hoạt ảnh Flare dạng
+  frame=chỉ_số,hướng,x,y,w,h,ox,oy[,ảnh]; hướng 0=W,1=NW,2=N,3=NE,4=E,5=SE,6=S,7=SW; thứ tự lớp áo giáp lấy
+  từ engine/hero_layers.txt (dòng thứ (hướng+1)%8); ô nền 192x96; icons.png lưới 64px, 8 cột
+  (ví dụ: 98 kiếm, 160-164 bộ giáp tấm, 200-207 nhẫn, 208 đai, 212-215 dây chuyền, 64/65 bình máu/năng lượng, 88 vàng).
+  Chờ chủ dự án góp ý + "làm đi".
 
 ## Đề xuất game idle: "Tiệm Phở Nhà Mình" (chưa duyệt)
 - Từ gánh phở vỉa hè lên chuỗi phở toàn cầu. Màn hình dọc, chơi bằng chạm.
