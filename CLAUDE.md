@@ -15,7 +15,19 @@ File này được Claude Code tự đọc ở mọi phiên (web, desktop, CLI).
 
 ## Trạng thái dự án
 
-- Repo mới tạo, chưa có code. Chủ dự án sẽ bổ sung yêu cầu sau.
+- ĐÃ CÓ BẢN 1 chơi được: game nhập vai rơi đồ "Huyết Chiến Giang Hồ" (tên tạm), HTML5 Canvas + JS thuần (ES module),
+  PWA màn hình NGANG, hình Flare (CC-BY-SA 3.0, ghi công ở CREDITS.md). Cấu trúc file: xem README.md.
+- Quyết định đã chốt (thay cho chỗ cũ ghi "màn hình dọc / vẽ bằng code"): màn hình ngang, đồ họa 2.5D kiểu MU bằng hình Flare,
+  10 ô đồ = Vũ khí, Khiên, Mũ, Áo, Găng, Quần, Giày, Dây chuyền, Nhẫn x2; mặc món nào hiện món đó trên nhân vật.
+- Bản 1 có: 1 lớp (Chiến Binh), 3 bản đồ (Rừng Xương Khô Lv1-10, Nghĩa Địa Cổ Lv10-20, Ngục Ma Ngưu Lv20-30), 8 loại quái + 3 trùm,
+  6 độ hiếm, hiệu ứng đặc biệt (tê liệt, hút máu, chí mạng x3, sét lan, bất tử), 4 kỹ năng, cường hóa +15 (đá bảo hộ),
+  2 set (Hắc Thiết, Huyết Long) + Thần binh cộng hưởng, mảnh set/ghép món, tự đánh, tự nhặt, tự phân giải, lưu game (localStorage).
+- Số liệu cân bằng nằm hết ở src/data.js. Hình được đóng gói bằng tools/pack_assets.py (cần mạng tới raw.githubusercontent.com).
+- CÁCH CHẠY THỬ TRONG PHIÊN CLOUD: KHÔNG chạy `python3 -m http.server` (bị chế độ tự động chặn). Dùng Playwright
+  `page.route('http://game.test/**')` trả file từ thư mục repo, rồi gọi `window.__game().update(0.05)` nhiều lần để giả lập
+  chơi nhanh, chụp màn hình. (Script mẫu không nằm trong repo; viết lại theo mô tả này.)
+- Kết quả giả lập: tự đánh 25 phút ở bản đồ 1 lên Lv17, ~1000 quái, 4 lần hạ trùm, không chết, không kẹt.
+  Lv32 + đồ Sử thi hạ Ma Ngưu Vương trong ~30 giây.
 
 ## Nhật ký phiên
 
@@ -54,6 +66,13 @@ File này được Claude Code tự đọc ở mọi phiên (web, desktop, CLI).
   (ví dụ: 98 kiếm, 160-164 bộ giáp tấm, 200-207 nhẫn, 208 đai, 212-215 dây chuyền, 64/65 bình máu/năng lượng, 88 vàng).
 - Chủ dự án muốn thêm NHIỀU SET ĐỒ (đủ bộ kích hoạt tính năng) + vũ khí kết hợp set kích hoạt tính năng mới.
   Đã đề xuất: xem mục "Đề xuất hệ thống set đồ". Chờ góp ý + "làm đi".
+
+### 2026-12-09 — Phiên build Bản 1
+- Chủ dự án nói "Bắt đầu làm" => đã build Bản 1 (xem "Trạng thái dự án"). Đã sửa: tự đánh lao vào trùm quá cấp,
+  kẹt vật cản / mục tiêu không tới được, lên cấp quá nhanh, túi đầy, thanh máu trùm đè nút menu.
+- Đang dở / việc tiếp theo: đưa link chơi trên điện thoại (bật GitHub Pages cho repo — cần chủ dự án đồng ý, hoặc
+  đăng bản chơi thử); chờ chủ dự án chơi thử và góp ý. Sau đó Bản 2 (thêm lớp nhân vật, thêm set, bản đồ), Bản 3 (APK).
+- Chưa làm: tự đổi bản đồ khi đủ cấp (người chơi tự chọn ở nút Bản đồ), âm thanh.
 
 ## Đề xuất game idle: "Tiệm Phở Nhà Mình" (chưa duyệt)
 - Từ gánh phở vỉa hè lên chuỗi phở toàn cầu. Màn hình dọc, chơi bằng chạm.
