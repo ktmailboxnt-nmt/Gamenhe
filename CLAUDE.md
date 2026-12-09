@@ -36,7 +36,15 @@ File này được Claude Code tự đọc ở mọi phiên (web, desktop, CLI).
   đồ có chỉ số + hiệu ứng như tê liệt, số to, độ hiếm). => ĐÂY LÀ THỂ LOẠI CHỦ DỰ ÁN MUỐN.
   Đã đề xuất game gốc cùng thể loại (KHÔNG sao chép tên/nhân vật/hình của game trong ảnh):
   xem mục "Đề xuất game nhập vai rơi đồ" (ưu tiên hiện tại).
-- Chủ dự án XÁC NHẬN: muốn game "farm rơi đồ" như vậy. Đã bổ sung nhịp rơi đồ + chống đầy túi. CHƯA làm gì, chờ "làm đi".
+- Chủ dự án XÁC NHẬN: muốn game "farm rơi đồ" như vậy. Đã bổ sung nhịp rơi đồ + chống đầy túi.
+- Chủ dự án muốn đồ họa "phong cách Võ Lâm 1 hoặc MU". KHÔNG được sao chép hình/nhân vật/tên của 2 game đó.
+  Đề xuất: đồ họa **2.5D nhìn chéo, dark fantasy kiểu MU**, dùng bộ hình MIỄN PHÍ của dự án Flare
+  (flareteam/flare-game, thư mục mods/fantasycore/images; giấy phép CC-BY-SA 3.0: phải ghi công tác giả,
+  hình đã sửa cũng phải chia sẻ cùng giấy phép). Đã kiểm tra: tải được qua raw.githubusercontent.com
+  (codeload/opengameart/kenney bị chặn). Có: nhân vật 8 hướng ghép lớp trang bị (mặc đồ nào hiện đồ đó),
+  quái (skeleton, goblin, zombie…), bộ ô nền dungeon/grassland/cave/snowplains. Chất lượng đã xem: tốt.
+  Phương án Võ Lâm: không có bộ hình kiếm hiệp miễn phí tương đương => phải vẽ bằng code, xấu hơn nhiều.
+  Chờ chủ dự án chọn + "làm đi".
 
 ## Đề xuất game idle: "Tiệm Phở Nhà Mình" (chưa duyệt)
 - Từ gánh phở vỉa hè lên chuỗi phở toàn cầu. Màn hình dọc, chơi bằng chạm.
