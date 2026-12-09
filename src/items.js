@@ -1,7 +1,7 @@
 // Tạo đồ, tính chỉ số nhân vật, lực chiến, phân giải, mặc đồ tốt nhất.
 import {
   P, RAR, RARITIES, BASES, BASE, AFFIXES, AFFIX_KEYS, SPECIALS, SPECIAL_KEYS, SETS, SET_PIECE_NAME, SET_PIECE_ICON,
-  EPITHETS, SLOTS, ENH_BONUS, SHARD_PER_DUP,
+  EPITHETS, SLOTS, ENH_BONUS, SHARD_PER_DUP, CLASSES, CLASS_IDS, SET_LOOKS, SET_ICONS, setWeapon,
 } from './data.js';
 
 export const rnd = Math.random;
@@ -34,10 +34,23 @@ function nameFor(base, rar) {
   return base.n;
 }
 
+// Lớp nhân vật dùng được món này (null = lớp nào cũng dùng được). Đồ cũ chưa có cls là đồ Chiến Binh.
+export function itemCls(it) {
+  if (it.cls !== undefined) return it.cls;
+  if (it.b) return BASE[it.b] ? BASE[it.b].cls || null : null;
+  return it.set ? 'chienbinh' : null;
+}
+// Lớp rơi đồ: 70% đúng lớp đang chơi, 30% lớp khác
+export function dropCls(cls) {
+  if (rnd() < 0.7) return cls;
+  return pick(CLASS_IDS.filter((c) => c !== cls));
+}
+
 // Tạo một món thường theo cấp vật phẩm và độ hiếm
-export function makeItem(ilvl, rar, kind = null) {
-  let pool = BASES.filter((b) => b.lv <= ilvl && (!kind || b.kind === kind));
-  if (!pool.length) pool = BASES.filter((b) => !kind || b.kind === kind);
+export function makeItem(ilvl, rar, kind = null, cls = 'chienbinh') {
+  const okCls = (b) => !b.cls || b.cls === cls;
+  let pool = BASES.filter((b) => b.lv <= ilvl && okCls(b) && (!kind || b.kind === kind));
+  if (!pool.length) pool = BASES.filter((b) => okCls(b) && (!kind || b.kind === kind));
   if (!kind) {
     // chọn loại ô trước cho đều, rồi ưu tiên mẫu cao cấp nhất
     const kinds = [...new Set(pool.map((b) => b.kind))];
@@ -49,21 +62,22 @@ export function makeItem(ilvl, rar, kind = null) {
   const it = {
     id: nextId++, b: base.id, kind: base.kind, ilvl, rar, plus: 0,
     aff: rollAffixes(RAR[rar].affix, rar), sp: null, set: null, piece: null,
-    n: nameFor(base, rar), icon: base.icon, look: base.look || null,
+    n: nameFor(base, rar), icon: base.icon, look: base.look || null, cls: base.cls || null,
   };
   if (rar === 'huyen' || rar === 'toi') it.sp = pick(SPECIAL_KEYS);
   return it;
 }
 // Món set: piece = head/chest/hands/legs/feet hoặc weapon (Thần binh)
-export function makeSetItem(setId, piece, ilvl) {
+export function makeSetItem(setId, piece, ilvl, cls = 'chienbinh') {
   const S = SETS[setId];
   const isW = piece === 'weapon';
+  const Wp = setWeapon(setId, cls);
   const rar = isW ? 'huyen' : 'suthi';
   return {
     id: nextId++, b: null, kind: isW ? 'weapon' : piece, ilvl: Math.max(ilvl, S.lv), rar, plus: 0,
     aff: rollAffixes(isW ? 4 : 3, rar), sp: null, set: setId, piece,
-    n: isW ? S.weapon.n : SET_PIECE_NAME[piece] + ' ' + S.n,
-    icon: isW ? S.weapon.icon : SET_PIECE_ICON[piece], look: isW ? S.weapon.look : S.pieces[piece],
+    n: isW ? Wp.n : SET_PIECE_NAME[piece] + ' ' + S.n,
+    icon: isW ? Wp.icon : SET_ICONS[cls][piece], look: isW ? Wp.look : SET_LOOKS[cls][piece], cls,
   };
 }
 
@@ -74,6 +88,7 @@ export function mainStats(it) {
   const b = it.b ? BASE[it.b] : null;
   const o = {};
   if (it.kind === 'weapon') o.atk = 14 * p * (b ? b.atk : 1.45) * m;
+  else if (it.kind === 'offhand' && b.atk) { o.atk = 14 * p * b.atk * m; o.hp = 20 * p * b.hp * m; }
   else if (it.kind === 'offhand') { o.def = 2.0 * p * b.def * m; o.hp = 6 * p * m; }
   else if (it.kind === 'neck') { o.atk = 14 * p * b.atk * m; o.hp = 20 * p * b.hp * m; }
   else if (it.kind === 'ring') o.atk = 14 * p * b.atk * m;
@@ -81,6 +96,7 @@ export function mainStats(it) {
   return o;
 }
 export function weaponSpeed(it) { return it && it.b ? BASE[it.b].spd : 0.95; }
+export const clsOf = (st) => CLASSES[st.cls] || CLASSES.chienbinh;
 
 // Tính toàn bộ chỉ số nhân vật từ cấp + đồ đang mặc
 export function computeStats(st, eqOverride = null) {
@@ -90,6 +106,8 @@ export function computeStats(st, eqOverride = null) {
     atk: 8 * p, hp: 80 * p, def: 2 * p, crit: 5, critd: 100, aspd: 0, ls: 0, drop: 0, gold: 0, regen: 0.3, move: 0, skill: 0,
     atkp: 0, hpp: 0, defp: 0, sp: {}, sets: {}, mp: 100 + 2 * lv,
   };
+  const C = clsOf(st);
+  s.mp += C.mp; s.aspd += C.aspd; s.move += C.move || 0;
   for (const sl of SLOTS) {
     const it = eq[sl];
     if (!it) continue;
@@ -119,9 +137,10 @@ export function computeStats(st, eqOverride = null) {
   }
   if (s.sp.hutmau) s.ls += 6;
   if (s.sp.chimang) s.critd += 100;
-  s.atk *= 1 + s.atkp / 100;
-  s.hp *= 1 + s.hpp / 100;
-  s.def *= 1 + s.defp / 100;
+  s.atk *= (1 + s.atkp / 100) * C.atk;
+  s.hp *= (1 + s.hpp / 100) * C.hp;
+  s.def *= (1 + s.defp / 100) * C.def;
+  s.range = C.range;
   s.aspdTotal = 1.25 * weaponSpeed(eq.weapon) * (1 + s.aspd / 100);
   s.moveSpeed = 230 * (1 + s.move / 100);
   s.crit = Math.min(75, s.crit);
@@ -162,7 +181,8 @@ export function powerDelta(st, it, base = null) {
   const eq = { ...st.eq, [sl]: it };
   return computeStats(st, eq).power - cur;
 }
-export function canEquip(st, it) { return st.lv >= Math.max(1, it.ilvl - 5); }
+export function rightCls(st, it) { const c = itemCls(it); return !c || c === (st.cls || 'chienbinh'); }
+export function canEquip(st, it) { return rightCls(st, it) && st.lv >= Math.max(1, it.ilvl - 5); }
 
 // Phân giải
 export function salvageValue(it) {

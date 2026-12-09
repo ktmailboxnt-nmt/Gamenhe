@@ -1,6 +1,6 @@
 # Huyết Chiến Giang Hồ (tên tạm)
 
-Game nhập vai đánh quái rơi đồ, góc nhìn chéo, màn hình ngang, chơi trên điện thoại Android
+Game nhập vai đánh quái rơi đồ (3 lớp: Chiến Binh, Pháp Sư, Cung Thủ), góc nhìn chéo, màn hình ngang, chơi trên điện thoại Android
 bằng trình duyệt (PWA — "Thêm vào màn hình chính"). Sau sẽ đóng gói APK.
 
 ## Chạy thử

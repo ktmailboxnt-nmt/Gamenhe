@@ -18,19 +18,31 @@ PAGE = 2048
 QUALITY = 76
 SCALE = 0.8  # thu nhỏ sẵn đúng tỉ lệ vẽ trong game để nhẹ máy
 
-HERO_ANIMS = ['stance', 'run', 'swing', 'hit', 'die']
+HERO_BASE = ['stance', 'run', 'hit', 'die']
 ENEMY_ANIMS = ['stance', 'run', 'swing', 'hit', 'die']
 ENEMY_EXTRA = {'skeleton_archer': ['shoot'], 'skeleton_mage': ['cast']}
 
-# Nhóm hình nhân vật: game chỉ tải nhóm nào đang cần (đồ đang mặc, quái của bản đồ hiện tại)
-HERO_GROUPS = {
+# Lớp áo giáp (dùng chung cho cả 3 lớp nhân vật): mỗi bộ chia nhóm theo động tác,
+# lớp nhân vật nào thì chỉ tải động tác đánh của lớp đó (swing/cast/shoot).
+ARMOR_SETS = {
     'h_base': ['head_short', 'default_chest', 'default_hands', 'default_legs', 'default_feet'],
     'h_leather': ['leather_hood', 'leather_chest', 'leather_gloves', 'leather_pants', 'leather_boots'],
     'h_chain': ['chain_coif', 'chain_cuirass', 'chain_gloves', 'chain_greaves', 'chain_boots'],
     'h_plate': ['plate_helm', 'plate_cuirass', 'plate_gauntlets', 'plate_greaves', 'plate_boots'],
-    'h_weapon': ['shortsword', 'club', 'longsword', 'mace', 'greatsword'],
-    'h_shield': ['buckler', 'iron_buckler', 'shield', 'kite_shield'],
+    'h_mage': ['mage_hood', 'mage_vest', 'mage_sleeves', 'mage_skirt', 'mage_boots'],
 }
+# (tên nhóm, danh sách lớp hình, các động tác)
+HERO_GROUPS = []
+for g, names in ARMOR_SETS.items():
+    HERO_GROUPS.append((g, names, HERO_BASE + ['swing']))
+    HERO_GROUPS.append((g + '_cast', names, ['cast']))
+    HERO_GROUPS.append((g + '_shoot', names, ['shoot']))
+HERO_GROUPS += [
+    ('h_weapon', ['shortsword', 'club', 'longsword', 'mace', 'greatsword'], HERO_BASE + ['swing']),
+    ('h_shield', ['buckler', 'iron_buckler', 'shield', 'kite_shield'], HERO_BASE + ['swing']),
+    ('h_staff', ['wand', 'rod', 'staff', 'greatstaff'], HERO_BASE + ['cast']),
+    ('h_bow', ['shortbow', 'longbow', 'greatbow'], HERO_BASE + ['shoot']),
+]
 ENEMIES = ['goblin', 'zombie', 'skeleton_weak', 'goblin_elite',
            'skeleton', 'skeleton_archer', 'skeleton_mage', 'minotaur']
 TILESETS = {
@@ -118,16 +130,15 @@ class Packer:
 
 
 def pack_sprites():
-    groups = {g: [('avatar/male/' + n, n) for n in names] for g, names in HERO_GROUPS.items()}
+    groups = {g: [('avatar/male/' + n, n, anims) for n in names] for g, names, anims in HERO_GROUPS}
     for n in ENEMIES:
-        groups['e_' + n] = [('enemies/' + n, n)]
+        groups['e_' + n] = [('enemies/' + n, n, ENEMY_ANIMS + ENEMY_EXTRA.get(n, []))]
     meta = {'pages': {}, 'sprites': {}}
     imcache = {}
     for gname, items in groups.items():
         # gom khung hình rồi sắp theo chiều cao để xếp gọn
         jobs = []
-        for rel, key in items:
-            want = HERO_ANIMS if gname.startswith('h_') else ENEMY_ANIMS + ENEMY_EXTRA.get(key, [])
+        for rel, key, want in items:
             anims = parse_anim(f'animations/{rel}.txt')
             for an in want:
                 if an not in anims:
@@ -147,16 +158,14 @@ def pack_sprites():
             crop = crop.resize((sw, sh), Image.LANCZOS)
             pg, px, py = pk.add(crop)
             spr = meta['sprites'].setdefault(key, {})
-            A = spr.setdefault(an, {'dur': a['dur'], 'type': a['type'], 'dirs': {}})
+            A = spr.setdefault(an, {'dur': a['dur'], 'type': a['type'], 'group': gname, 'dirs': {}})
             A['dirs'].setdefault(str(d), {})[i] = [pg, px, py, sw, sh, round(ox * SCALE), round(oy * SCALE)]
         meta['pages'][gname] = pk.save(os.path.join(OUT, 'sprites'))
         imcache.clear()
-    # đổi danh sách khung từ dict sang mảng, gắn tên nhóm
-    for gname, items in groups.items():
-        for _, key in items:
-            for an, A in meta['sprites'].get(key, {}).items():
-                A['group'] = gname
-                A['dirs'] = {d: [fr[k] for k in sorted(fr)] for d, fr in A['dirs'].items()}
+    # đổi danh sách khung từ dict sang mảng
+    for key, spr in meta['sprites'].items():
+        for an, A in spr.items():
+            A['dirs'] = {d: [fr[k] for k in sorted(fr)] for d, fr in A['dirs'].items()}
     return meta
 
 

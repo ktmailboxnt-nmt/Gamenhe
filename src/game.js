@@ -1,11 +1,11 @@
 // Lõi game: nhân vật, quái, trùm, đánh nhau, kỹ năng, rơi đồ, tự đánh, lên cấp.
 import {
   P, MAPS, MONSTERS, BOSSES, SKILLS, DROP_W, BOSS_DROP_W, RAR, RARITIES, SETS, EXP_NEED, MAX_LV, BAG_SIZE,
-  BOSS_RESPAWN, BOSS_FIRST, SHARD_PER_DUP,
+  BOSS_RESPAWN, BOSS_FIRST, SHARD_PER_DUP, CLASS_SKILLS, setWeapon,
 } from './data.js';
 import { World, gdist } from './world.js';
 import { needKeys, animDur, need } from './assets.js';
-import { computeStats, makeItem, makeSetItem, weighted, pick, rnd, salvageValue, canEquip, powerDelta } from './items.js';
+import { computeStats, makeItem, makeSetItem, weighted, pick, rnd, salvageValue, canEquip, powerDelta, clsOf, dropCls, rightCls, itemCls } from './items.js';
 
 export const DIRS = (dx, dy) => (4 + Math.round(Math.atan2(dy * 2, dx) / (Math.PI / 4)) + 8) % 8;
 
@@ -15,7 +15,10 @@ export class Game {
     this.ui = ui;
     this.t = 0;
     this.monsters = []; this.loot = []; this.proj = []; this.fx = []; this.texts = [];
+    this.hproj = []; this.delayed = [];
     this.shake = 0;
+    this.cls = clsOf(state);
+    this.skills = CLASS_SKILLS[state.cls] || CLASS_SKILLS.chienbinh;
     this.input = { mx: 0, my: 0, attack: false, moving: false };
     this.manualUntil = 0;
     this.hero = { x: 0, y: 0, dir: 6, anim: 'stance', at: 0, hp: 1, mp: 1, atkCd: 0, swing: 0, swingHit: false, target: null, cds: {}, shield: 0, shieldT: 0, invul: 0, stun: 0, dead: 0, hitN: 0, thanhluyCd: 0, battuCd: 0, regenAcc: 0, potCd: 0 };
@@ -34,7 +37,7 @@ export class Game {
     const m = MAPS.find((x) => x.id === id) || MAPS[0];
     this.mapId = m.id; this.st.map = m.id;
     this.world = new World(m, 11);
-    this.monsters = []; this.loot = []; this.proj = []; this.fx = [];
+    this.monsters = []; this.loot = []; this.proj = []; this.fx = []; this.hproj = []; this.delayed = [];
     const c = this.world.center;
     this.hero.x = c.x; this.hero.y = c.y + 40;
     this.cam = { x: this.hero.x, y: this.hero.y };
@@ -133,6 +136,9 @@ export class Game {
     for (const m of this.monsters) this.updateMonster(m, dt);
     this.monsters = this.monsters.filter((m) => !(m.dead && m.dead > 4) && (m.boss || m.dead || m.aggro || gdist(m.x, m.y, h.x, h.y) < 2400));
     this.updateProj(dt);
+    this.updateHeroProj(dt);
+    for (const d of this.delayed) { d.t -= dt; if (d.t <= 0) d.fn(); }
+    this.delayed = this.delayed.filter((d) => d.t > 0);
     this.updateLoot(dt);
     for (const f of this.fx) f.t += dt;
     this.fx = this.fx.filter((f) => f.t < f.dur);
@@ -167,10 +173,10 @@ export class Game {
 
     // đánh
     if (wantAttack && h.swing <= 0) {
-      const tgt = this.nearestMonster(h.x, h.y, 115);
+      const tgt = this.nearestMonster(h.x, h.y, S.range, auto ? (m) => !m.boss || this.canBossNow() : null);
       if (tgt && h.atkCd <= 0) this.startSwing(tgt);
       else if (!tgt && !inp.moving && !(mx || my)) {
-        const far = this.nearestMonster(h.x, h.y, 320);
+        const far = this.nearestMonster(h.x, h.y, S.range + 250);
         if (far) { const d = gdist(h.x, h.y, far.x, far.y); mx = (far.x - h.x) / d; my = (far.y - h.y) / d; }
       }
     }
@@ -203,14 +209,29 @@ export class Game {
     const h = this.hero, S = this.stats;
     h.target = tgt;
     h.dir = DIRS(tgt.x - h.x, tgt.y - h.y);
-    const dur = Math.min(animDur('longsword', 'swing'), 1 / S.aspdTotal);
+    const an = this.cls.attack;
+    const dur = Math.min(animDur('default_chest', an), 1 / S.aspdTotal);
     h.swing = h.swingDur = Math.max(0.28, dur);
-    h.swingHit = false; h.anim = 'swing'; h.at = 0;
+    h.swingHit = false; h.anim = an; h.at = 0;
     h.atkCd = 1 / S.aspdTotal;
   }
   heroHit() {
     const h = this.hero;
     const t = h.target;
+    if (this.cls.proj) {
+      // đánh xa: bắn tên / cầu phép bay tới mục tiêu
+      if (!t || t.dead) return;
+      const orb = this.cls.proj === 'orb';
+      this.shoot({ kind: orb ? 'orb' : 'arrow', tgt: t, sp: orb ? 760 : 980, color: this.stats.flags.huyetlongReso ? '#ff4d6d' : null, onHit: (x, y) => {
+        if (!t.dead) this.damage(t, 1, { basic: true });
+        if (orb) {
+          // cầu phép nổ lan nhẹ
+          this.fx.push({ type: 'burst', x, y, t: 0, dur: 0.3, color: '#7cb8ff', r: 70 });
+          for (const o of this.monsters) if (o !== t && !o.dead && gdist(x, y, o.x, o.y) < 85) this.damage(o, 0.35, { noCrit: true });
+        }
+      } });
+      return;
+    }
     if (!t || t.dead || gdist(h.x, h.y, t.x, t.y) > 150) return;
     this.fx.push({ type: 'slash', x: h.x, y: h.y - 40, dir: h.dir, t: 0, dur: 0.22, color: this.stats.flags.huyetlongReso ? '#ff4d6d' : '#ffd27a' });
     this.damage(t, 1, { basic: true });
@@ -223,7 +244,7 @@ export class Game {
     if (S.flags.huyetlongReso && h.hp >= S.hp * 0.9) atk *= 1.25;
     let dmg = atk * mult * (0.9 + rnd() * 0.2);
     if (o.skill) dmg *= 1 + S.skill / 100;
-    const crit = !o.noCrit && rnd() * 100 < S.crit;
+    const crit = !o.noCrit && rnd() * 100 < S.crit + (o.critBonus || 0);
     if (crit) dmg *= 1 + S.critd / 100;
     if (m.para > 0 && S.sp.telet) dmg *= 1.5;
     dmg = Math.max(1, dmg - m.def * 0.5);
@@ -265,18 +286,52 @@ export class Game {
       cur = this.nearestMonster(cur.x, cur.y, 260, (m) => !hitSet.has(m));
     }
   }
+  // đạn của nhân vật: bay theo mục tiêu (tọa độ mặt đất), chạm thì gọi onHit(x, y)
+  shoot(o) {
+    const h = this.hero;
+    const p = { x: h.x, y: h.y, t: 0, ...o };
+    if (o.tgt) { p.tx = o.tgt.x; p.ty = o.tgt.y; }
+    this.hproj.push(p);
+  }
+  updateHeroProj(dt) {
+    for (const p of this.hproj) {
+      p.t += dt;
+      if (p.tgt && !p.tgt.dead) { p.tx = p.tgt.x; p.ty = p.tgt.y; }
+      const dx = p.tx - p.x, dy = (p.ty - p.y) * 2, d = Math.hypot(dx, dy);
+      const step = p.sp * dt;
+      p.ang = Math.atan2(p.ty - p.y, dx);
+      if (d <= step + 12 || p.t > 2) { p.x = p.tx; p.y = p.ty; p.done = true; p.onHit && p.onHit(p.x, p.y); continue; }
+      p.x += dx / d * step; p.y += dy / d * step / 2;
+    }
+    this.hproj = this.hproj.filter((p) => !p.done);
+  }
+  areaHit(x, y, r, mult, o = {}, each = null) {
+    for (const m of this.monsters) {
+      if (m.dead || gdist(x, y, m.x, m.y) > r + (m.boss ? 40 : 0)) continue;
+      this.damage(m, mult, { skill: true, ...o });
+      if (each && !m.dead) each(m);
+    }
+  }
   heal(v, show = true) {
     const h = this.hero; const before = h.hp;
     h.hp = Math.min(this.stats.hp, h.hp + v);
     if (show && h.hp - before > 1) this.addText(h.x, h.y - 110, '+' + Math.round(h.hp - before), 'heal');
   }
   useSkill(i) {
-    const sk = SKILLS[i], h = this.hero, S = this.stats;
+    const sk = this.skills[i], h = this.hero, S = this.stats;
     if (!sk || h.dead || h.stun > 0) return false;
     if (this.st.lv < sk.lv) { this.ui.toast([['Mở khóa ở cấp ' + sk.lv, '#ffb4a8']]); return false; }
     if ((h.cds[sk.id] || 0) > 0 || h.mp < sk.mp) return false;
+    // kỹ năng đánh xa cần có mục tiêu trong tầm
+    const ranged = this.cls.proj;
+    const tgt = ranged ? this.nearestMonster(h.x, h.y, 620) : null;
+    if (ranged && !tgt) { this.ui.toast([['Không có mục tiêu trong tầm', '#ffb4a8']]); return false; }
     h.mp -= sk.mp; h.cds[sk.id] = sk.cd;
-    h.swing = h.swingDur = 0.35; h.swingHit = true; h.anim = 'swing'; h.at = 0;
+    h.swing = h.swingDur = 0.35; h.swingHit = true; h.anim = this.cls.attack; h.at = 0;
+    if (tgt) h.dir = DIRS(tgt.x - h.x, tgt.y - h.y);
+    const red = S.flags.huyetlongReso;
+    const bleed = (m) => { if (red) m.dots.push({ t: 3, tick: 0, dmg: 0.25, color: '#ff4d6d' }); };
+    if (ranged) { this.rangedSkill(sk, tgt, bleed); return true; }
     const inR = (r) => this.monsters.filter((m) => !m.dead && gdist(h.x, h.y, m.x, m.y) < r + (m.boss ? 40 : 0));
     if (sk.id === 'tramnguyet') {
       const red = S.flags.huyetlongReso;
@@ -310,6 +365,66 @@ export class Game {
       }
     }
     return true;
+  }
+  rangedSkill(sk, t, bleed) {
+    const h = this.hero;
+    if (sk.id === 'hoacau') {
+      this.shoot({ kind: 'fireball', tgt: t, sp: 720, onHit: (x, y) => {
+        this.fx.push({ type: 'burst', x, y, t: 0, dur: 0.45, color: '#ff8a2a', r: sk.r });
+        this.shake = Math.max(this.shake, 5);
+        this.areaHit(x, y, sk.r, sk.mult, {}, (m) => { m.dots.push({ t: sk.burn, tick: 0, dmg: 0.3, color: '#ff9a3c' }); bleed(m); });
+      } });
+    } else if (sk.id === 'bangtran') {
+      const x = t.x, y = t.y;
+      this.fx.push({ type: 'ice', x, y, t: 0, dur: 0.8, r: sk.r });
+      this.areaHit(x, y, sk.r, sk.mult, {}, (m) => { m.slow = Math.max(m.slow || 0, sk.slow); });
+    } else if (sk.id === 'loivu') {
+      this.chainLightning(t, sk.chain, sk.mult, sk.para);
+    } else if (sk.id === 'thienthach') {
+      const cx = t.x, cy = t.y;
+      for (let k = 0; k < sk.n3; k++) {
+        this.delayed.push({ t: k * 0.3, fn: () => {
+          const a = rnd() * 6.28, r = k ? 40 + rnd() * 70 : 0;
+          const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.5;
+          this.fx.push({ type: 'meteor', x, y, t: 0, dur: 0.4 });
+          this.delayed.push({ t: 0.4, fn: () => {
+            this.fx.push({ type: 'burst', x, y, t: 0, dur: 0.5, color: '#ff6a1a', r: sk.r });
+            this.fx.push({ type: 'quake', x, y, t: 0, dur: 0.5, r: sk.r, color: '#ff9a3c' });
+            this.shake = Math.max(this.shake, 9);
+            this.areaHit(x, y, sk.r, sk.mult);
+          } });
+        } });
+      }
+    } else if (sk.id === 'lientien') {
+      const list = this.monsters.filter((m) => !m.dead && gdist(h.x, h.y, m.x, m.y) < 640)
+        .sort((a, b) => gdist(h.x, h.y, a.x, a.y) - gdist(h.x, h.y, b.x, b.y)).slice(0, sk.n5);
+      for (let k = 0; k < sk.n5; k++) {
+        const m = list[k % list.length];
+        this.delayed.push({ t: k * 0.05, fn: () => this.shoot({ kind: 'arrow', tgt: m, sp: 1100, color: '#ffe08a', onHit: () => { if (!m.dead) { this.damage(m, sk.mult, { skill: true }); if (!m.dead) bleed(m); } } }) });
+      }
+    } else if (sk.id === 'muaten') {
+      const x = t.x, y = t.y;
+      this.fx.push({ type: 'rain', x, y, t: 0, dur: sk.ticks * 0.25 + 0.2, r: sk.r });
+      for (let k = 0; k < sk.ticks; k++) this.delayed.push({ t: 0.2 + k * 0.25, fn: () => this.areaHit(x, y, sk.r, sk.mult) });
+    } else if (sk.id === 'xuyentam') {
+      const dx = t.x - h.x, dy = (t.y - h.y) * 2, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+      const x2 = h.x + ux * sk.len, y2 = h.y + uy * sk.len / 2;
+      this.fx.push({ type: 'line', x1: h.x, y1: h.y - 45, x2, y2: y2 - 45, t: 0, dur: 0.35 });
+      for (const m of this.monsters) {
+        if (m.dead) continue;
+        const mx = m.x - h.x, my = (m.y - h.y) * 2, along = mx * ux + my * uy, perp = Math.abs(mx * uy - my * ux);
+        if (along > -20 && along < sk.len && perp < 55 + (m.boss ? 40 : 0)) this.damage(m, sk.mult, { skill: true, critBonus: 30 });
+      }
+      this.shake = Math.max(this.shake, 5);
+    } else if (sk.id === 'baino') {
+      const x = t.x, y = t.y;
+      this.fx.push({ type: 'trap', x, y, t: 0, dur: 0.6, r: sk.r });
+      this.delayed.push({ t: 0.6, fn: () => {
+        this.fx.push({ type: 'burst', x, y, t: 0, dur: 0.5, color: '#ff5a2a', r: sk.r });
+        this.shake = Math.max(this.shake, 10);
+        this.areaHit(x, y, sk.r, sk.mult, {}, (m) => this.stunM(m, sk.stun));
+      } });
+    }
   }
   usePotion(kind) {
     const h = this.hero, S = this.stats, st = this.st;
@@ -347,6 +462,7 @@ export class Game {
     }
   }
   die() {
+    this.deaths = (this.deaths || 0) + 1;
     const h = this.hero;
     h.hp = 0; h.dead = 4; h.anim = 'die'; h.at = 0; h.swing = 0;
     const loss = Math.round(EXP_NEED(this.st.lv) * 0.05);
@@ -379,15 +495,24 @@ export class Game {
       if (d < ld) { ld = d; lb = l; }
     }
     // dùng kỹ năng
+    const ranged = !!this.cls.proj;
     const near = this.monsters.filter((m) => !m.dead && gdist(h.x, h.y, m.x, m.y) < 200);
-    const hasBig = near.some((m) => m.boss || m.elite);
-    for (let i = 0; i < SKILLS.length; i++) {
-      const sk = SKILLS[i];
+    const inReach = ranged ? this.monsters.filter((m) => !m.dead && gdist(h.x, h.y, m.x, m.y) < S.range + 40 && !(m.boss && !this.canBossNow())) : near;
+    const hasBig = inReach.some((m) => m.boss || m.elite);
+    for (let i = 0; i < this.skills.length; i++) {
+      const sk = this.skills[i];
       if (this.st.lv < sk.lv || (h.cds[sk.id] || 0) > 0 || h.mp < sk.mp + 5) continue;
+      if (ranged) {
+        if (!inReach.length) break;
+        // tê liệt, tên liên hoàn, xuyên tâm: đánh ngay; kỹ năng vùng: khi có đám hoặc quái to
+        const single = ['hoacau', 'loivu', 'lientien', 'xuyentam'].includes(sk.id);
+        if (single || inReach.length >= 3 || hasBig) { this.useSkill(i); break; }
+        continue;
+      }
       if (sk.id === 'loikich' && this.nearestMonster(h.x, h.y, 420) && (near.length >= 2 || hasBig)) { this.useSkill(i); break; }
-      if (sk.id !== 'loikich' && (near.length >= 3 || (hasBig && near.length >= 1))) { this.useSkill(i); break; }
+      if (sk.id !== 'loikich' && (near.length >= 2 || (hasBig && near.length >= 1))) { this.useSkill(i); break; }
     }
-    if (lb && (!near.length || ld < 120)) {
+    if (lb && (!near.length || ld < 120) && !this.bossRetreat) {
       const d = Math.max(1, ld);
       this.lastPlanLoot = lb;
       return { mx: (lb.x - h.x) / d, my: (lb.y - h.y) / d, attack: false };
@@ -395,13 +520,24 @@ export class Game {
     // trùm đang sống thì ưu tiên nếu đủ mạnh
     let tgt = null;
     const B = this.boss && !this.boss.dead ? this.boss : null;
-    const canBoss = B && this.st.lv >= B.lv - 2;
+    const canBoss = B && this.canBossNow();
+    const away = (o, far = 520) => {
+      const bd = gdist(h.x, h.y, o.x, o.y);
+      return bd < far ? { mx: (h.x - o.x) / Math.max(1, bd), my: (h.y - o.y) / Math.max(1, bd), attack: false } : null;
+    };
+    // đang đánh trùm mà sắp chết, hết bình máu: rút ra hồi máu rồi quay lại
+    if (B && canBoss) {
+      const noPot = this.st.hpPot <= 0 && this.st.gold < 400 * P(this.st.lv);
+      if (h.hp < S.hp * 0.3 && noPot) this.bossRetreat = true;
+      if (this.bossRetreat && h.hp > S.hp * 0.8) this.bossRetreat = false;
+      if (this.bossRetreat) return away(B, 900) || { mx: 0, my: 0, attack: false };
+    } else this.bossRetreat = false;
     if (B && !canBoss) {
-      // chưa đủ cấp: tránh xa trùm
-      const bd = gdist(h.x, h.y, B.x, B.y);
-      if (bd < 520) return { mx: (h.x - B.x) / Math.max(1, bd), my: (h.y - B.y) / Math.max(1, bd), attack: false };
+      // chưa đủ mạnh: tránh xa trùm
+      const a = away(B);
+      if (a) return a;
     }
-    if (canBoss && gdist(h.x, h.y, B.x, B.y) < 2600 && h.hp > S.hp * 0.5) tgt = B;
+    if (canBoss && gdist(h.x, h.y, B.x, B.y) < 2600 && (h.hp > S.hp * 0.5 || this.st.hpPot > 0)) tgt = B;
     if (!tgt || near.some((m) => !m.boss)) tgt = this.nearestMonster(h.x, h.y, 2600, (m) => (!m.boss || canBoss) && !(m.unreach > this.t)) || tgt;
     if (!tgt) return null;
     // tránh vùng đỏ của trùm
@@ -410,13 +546,42 @@ export class Game {
       return { mx: (h.x - this.boss.x) / d, my: (h.y - this.boss.y) / d, attack: false };
     }
     const d = gdist(h.x, h.y, tgt.x, tgt.y) - (tgt.boss ? 40 : 0);
-    if (d < 105) return { mx: 0, my: 0, attack: true };
+    // đánh xa: thả diều trùm (lùi lại khi trùm áp sát, nhân vật chạy nhanh hơn trùm)
+    if (ranged && B && canBoss && h.swing <= 0 && gdist(h.x, h.y, B.x, B.y) < 170) {
+      const a = away(B, 170);
+      if (a) { const c = Math.cos(0.5), s2 = Math.sin(0.5); return { mx: a.mx * c - a.my * s2, my: a.mx * s2 + a.my * c, attack: false }; }
+    }
+    if (d < (ranged ? S.range - 20 : 105)) return { mx: 0, my: 0, attack: true };
     // không tới được mục tiêu một lúc thì đổi mục tiêu khác
     if (this.chase === tgt) {
       if (Math.hypot(h.x - this.chaseX, h.y - this.chaseY) > 30) { this.chaseX = h.x; this.chaseY = h.y; this.chaseT = this.t; }
       else if (this.t - this.chaseT > 2) { tgt.unreach = this.t + 15; this.chase = null; }
     } else { this.chase = tgt; this.chaseX = h.x; this.chaseY = h.y; this.chaseT = this.t; }
     return { mx: (tgt.x - h.x) / Math.max(1, d), my: (tgt.y - h.y) / Math.max(1, d), attack: true };
+  }
+
+  // Ước tính đánh trùm: thời gian trùm hạ mình / thời gian mình hạ trùm (>1,5 là đánh được)
+  bossOdds(B) {
+    const S = this.stats, st = this.st, C = this.cls;
+    const hit = Math.max(1, S.atk * (1 + (S.crit / 100) * (S.critd / 100)) - B.def * 0.5);
+    const dps = hit * S.aspdTotal * 1.35; // cộng phần kỹ năng
+    const tKill = B.hp / dps;
+    const bh = Math.max(B.atk * 0.1, B.atk - S.def * 0.5);
+    const bdps = (bh / B.cd) * (C.proj ? 0.55 : 1) + (bh * 2.5 * 0.3) / (B.d.slam || 8);
+    const buyable = Math.floor(st.gold / (400 * P(st.lv))) * 10;
+    const pots = Math.min(st.hpPot + buyable, tKill / 1.2);
+    const ehp = S.hp * (1 + pots * 0.4) + dps * (S.ls / 100) * tKill + S.hp * (S.regen / 100) * tKill;
+    return ehp / Math.max(1, bdps) / tKill;
+  }
+  canBossNow() {
+    const B = this.boss;
+    if (!B || B.dead) return false;
+    const mode = this.st.settings.bossMode || 'smart';
+    if (mode === 'never') return false;
+    if (mode === 'always') return true;
+    if (!this.oddsT || this.t - this.oddsT > 1) { this.oddsT = this.t; this.odds = this.bossOdds(B); }
+    // đang đánh dở thì không bỏ ngang trừ khi quá yếu
+    return this.odds >= (B.hp < B.hpMax ? 1.1 : 1.5);
   }
 
   // ---------- Quái ----------
@@ -430,11 +595,12 @@ export class Game {
       if (d.tick <= 0 && d.t > 0) { d.tick = 0.5; this.damage(m, d.dmg, { dot: true, noCrit: true }); if (m.dead) return; }
     }
     m.dots = m.dots.filter((d) => d.t > 0);
+    if (m.slow > 0) m.slow -= dt;
     if (m.stun > 0 || m.para > 0) { m.stun -= dt; m.para -= dt; m.anim = 'hit'; m.swing = 0; if (m.slam) m.slam = 0; return; }
     if (m.hitT > 0) { m.hitT -= dt; if (m.hitT <= 0) { m.anim = 'stance'; m.at = 0; } return; }
     const h = this.hero;
     const d = gdist(m.x, m.y, h.x, h.y);
-    m.atkCd -= dt;
+    m.atkCd -= m.slow > 0 ? dt * 0.6 : dt;
     // dậm đất của trùm
     if (m.boss) {
       m.slamCd -= dt;
@@ -469,7 +635,8 @@ export class Game {
       if (m.swing <= 0) { m.anim = 'stance'; m.at = 0; }
       return;
     }
-    const aggro = m.boss ? (m.aggro ? 650 : 420) : m.aggro ? 700 : 380;
+    // Chiến Binh có khí thế khiêu khích: quái ở xa hơn cũng lao tới
+    const aggro = m.boss ? (m.aggro ? 650 : 420) : m.aggro ? 700 : this.cls.proj ? 380 : 560;
     if (m.boss && gdist(m.x, m.y, m.home.x, m.home.y) > 900) { m.aggro = false; this.moveMonster(m, m.home.x, m.home.y, dt); return; }
     if (!h.dead && d < aggro) {
       m.aggro = true;
@@ -498,7 +665,7 @@ export class Game {
   }
   moveMonster(m, tx, ty, dt, f = 1) {
     const dx = tx - m.x, dy = ty - m.y, len = Math.hypot(dx, dy * 2) || 1;
-    const sp = m.spd * f * dt;
+    const sp = m.spd * f * dt * (m.slow > 0 ? 0.5 : 1);
     // đẩy nhẹ khỏi quái khác cho khỏi chồng lên nhau
     let px = 0, py = 0;
     for (const o of this.monsters) {
@@ -545,7 +712,7 @@ export class Game {
       this.recalc();
       this.hero.hp = this.stats.hp; this.hero.mp = this.stats.mp;
       this.fx.push({ type: 'levelup', x: this.hero.x, y: this.hero.y, t: 0, dur: 1.4 });
-      const sk = SKILLS.find((s) => s.lv === st.lv);
+      const sk = this.skills.find((s) => s.lv === st.lv);
       this.ui.banner('LÊN CẤP ' + st.lv + '!', '#ffe066', sk ? 'Mở khóa kỹ năng: ' + sk.n : '');
       const mp = MAPS.find((x) => x.req === st.lv);
       if (mp) this.ui.log([['[Hệ thống] ', '#ffd27a'], ['Mở bản đồ mới: ', '#eee'], [mp.n, '#8fd0ff']]);
@@ -564,7 +731,7 @@ export class Game {
         const w = { ...DROP_W };
         for (const r of ['hiem', 'suthi', 'huyen']) w[r] *= 1 + S.drop / 100;
         if (m.elite) { w.thuong = 0; w.huyen *= 2; }
-        this.dropAt(m, 'item', { item: makeItem(m.lv, weighted(w)) });
+        this.dropAt(m, 'item', { item: makeItem(m.lv, weighted(w), null, dropCls(this.st.cls)) });
       }
     }
     if (rnd() < 0.4) this.dropAt(m, 'gold', { amount: Math.round(5 * P(m.lv) * (0.8 + rnd() * 0.4) * (1 + S.gold / 100) * (m.elite ? 5 : 1)) });
@@ -574,14 +741,14 @@ export class Game {
   }
   bossDrops(m) {
     const S = this.stats;
-    for (let k = 0; k < 3; k++) this.dropAt(m, 'item', { item: makeItem(m.lv, weighted(BOSS_DROP_W)) });
+    for (let k = 0; k < 3; k++) this.dropAt(m, 'item', { item: makeItem(m.lv, weighted(BOSS_DROP_W), null, dropCls(this.st.cls)) });
     this.dropAt(m, 'gold', { amount: Math.round(200 * P(m.lv) * (1 + S.gold / 100)) });
     this.dropAt(m, 'stone', { amount: 5 + Math.floor(rnd() * 6) });
     if (rnd() < 0.3) this.dropAt(m, 'protect', { amount: 1 });
     this.dropAt(m, 'hp', { amount: 3 });
     const setId = m.d.set;
     if (setId) {
-      if (rnd() < 0.1) this.dropAt(m, 'item', { item: makeSetItem(setId, pick(['head', 'chest', 'hands', 'legs', 'feet']), m.lv) });
+      if (rnd() < 0.1) this.dropAt(m, 'item', { item: makeSetItem(setId, pick(['head', 'chest', 'hands', 'legs', 'feet']), m.lv, this.st.cls || 'chienbinh') });
       if (rnd() < 0.03) this.dropAt(m, 'soul', { amount: 1, set: setId });
       this.dropAt(m, 'shard', { amount: 2 + Math.floor(rnd() * 3), set: setId });
     }
@@ -597,7 +764,8 @@ export class Game {
     });
     if (n) { st.stones += stone; st.gold += gold; this.ui.toast([['Túi đầy: tự phân giải ' + n + ' món yếu → +' + stone + ' Đá', '#4ade80']]); }
   }
-  willSalvage(it) { return !it.set && this.st.settings.salvage[it.rar]; }
+  // đồ của lớp khác thì tự phân giải (trừ món set: đổi thành mảnh)
+  willSalvage(it) { return !it.set && (this.st.settings.salvage[it.rar] || !rightCls(this.st, it)); }
   updateLoot(dt) {
     const h = this.hero;
     for (const l of this.loot) {
@@ -619,7 +787,7 @@ export class Game {
     else if (l.kind === 'hp') { st.hpPot += l.amount; toast([['+ Bình máu x' + l.amount, '#ff7b6b']]); }
     else if (l.kind === 'mp') { st.mpPot += l.amount; toast([['+ Bình năng lượng x' + l.amount, '#59a8ff']]); }
     else if (l.kind === 'shard') { st.shards[l.set] = (st.shards[l.set] || 0) + l.amount; toast([['+ Mảnh ' + SETS[l.set].n + ' x' + l.amount, '#2dd4bf']]); }
-    else if (l.kind === 'soul') { st.souls[l.set] = (st.souls[l.set] || 0) + 1; toast([['+ Hồn Thần binh ' + SETS[l.set].n, '#ff9a3c']]); this.ui.banner('HỒN THẦN BINH!', '#ff9a3c', 'Dùng để rèn ' + SETS[l.set].weapon.n); }
+    else if (l.kind === 'soul') { st.souls[l.set] = (st.souls[l.set] || 0) + 1; toast([['+ Hồn Thần binh ' + SETS[l.set].n, '#ff9a3c']]); this.ui.banner('HỒN THẦN BINH!', '#ff9a3c', 'Dùng để rèn ' + setWeapon(l.set, st.cls).n); }
     else if (l.kind === 'item') {
       const it = l.item;
       if (this.willSalvage(it)) {
@@ -627,7 +795,7 @@ export class Game {
         st.stones += v.stone; st.gold += v.gold; st.protect += v.protect;
         st.salvaged = (st.salvaged || 0) + 1;
         toast([['Phân giải ' + it.n, RAR[it.rar].c], [' → +' + v.stone + ' Đá, +' + v.gold + ' Vàng', '#ccc']]);
-      } else if (it.set && this.hasSetPiece(it.set, it.piece)) {
+      } else if (it.set && (this.hasSetPiece(it.set, it.piece) || !rightCls(st, it))) {
         st.shards[it.set] = (st.shards[it.set] || 0) + SHARD_PER_DUP;
         toast([['Trùng ' + it.n + ' → +' + SHARD_PER_DUP + ' mảnh', '#2dd4bf']]);
       } else {
@@ -648,7 +816,7 @@ export class Game {
   }
   hasSetPiece(setId, piece) {
     const st = this.st;
-    const match = (it) => it && it.set === setId && it.piece === piece;
+    const match = (it) => it && it.set === setId && it.piece === piece && rightCls(st, it);
     return st.bag.some(match) || Object.values(st.eq).some(match);
   }
   addText(x, y, v, kind) { this.texts.push({ x, y, v, kind, t: 0 }); if (this.texts.length > 60) this.texts.shift(); }

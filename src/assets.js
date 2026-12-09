@@ -20,6 +20,7 @@ function loadImage(src) {
 export function groupOf(key) {
   const s = META.sprites[key];
   if (!s) return null;
+  if (s.stance) return s.stance.group;
   for (const a in s) return s[a].group;
   return null;
 }
@@ -32,6 +33,17 @@ export function need(group) {
   return loading[group];
 }
 export function needKeys(keys) { return Promise.all([...new Set(keys.map(groupOf))].map(need)); }
+// Các nhóm hình cần cho những lớp hình này với các động tác cho trước
+export function groupsFor(keys, anims) {
+  const out = new Set();
+  for (const k of keys) {
+    const s = META.sprites[k];
+    if (!s) continue;
+    for (const a of anims) if (s[a]) out.add(s[a].group);
+    out.add(groupOf(k));
+  }
+  return [...out];
+}
 export function ready(key) { return !!pages[groupOf(key)]; }
 
 export function anim(key, an) {

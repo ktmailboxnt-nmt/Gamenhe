@@ -1,5 +1,5 @@
 // Lưu sẵn file game để mở nhanh và chơi được khi mạng yếu.
-const CACHE = 'gamenhe-v1';
+const CACHE = 'gamenhe-v2'; // đổi số khi hình thay đổi để tải lại
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'assets/sprites.json', 'assets/icons.webp',
   'src/main.js', 'src/game.js', 'src/ui.js', 'src/render.js', 'src/world.js', 'src/items.js', 'src/data.js', 'src/gfx.js', 'src/assets.js'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });

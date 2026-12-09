@@ -19,6 +19,13 @@ File này được Claude Code tự đọc ở mọi phiên (web, desktop, CLI).
   PWA màn hình NGANG, hình Flare (CC-BY-SA 3.0, ghi công ở CREDITS.md). Cấu trúc file: xem README.md.
 - Quyết định đã chốt (thay cho chỗ cũ ghi "màn hình dọc / vẽ bằng code"): màn hình ngang, đồ họa 2.5D kiểu MU bằng hình Flare,
   10 ô đồ = Vũ khí, Khiên, Mũ, Áo, Găng, Quần, Giày, Dây chuyền, Nhẫn x2; mặc món nào hiện món đó trên nhân vật.
+- Bản 2 (đang có): 3 lớp nhân vật Chiến Binh / Pháp Sư / Cung Thủ, màn chọn nhân vật, mỗi lớp lưu riêng
+  (localStorage gamenhe_cls_<lớp>, gamenhe_last; dữ liệu Bản 1 'gamenhe_save_v1' tự chuyển sang ô Chiến Binh).
+  Đồ theo lớp (BASES có cls; 70% rơi đúng lớp, đồ lớp khác tự phân giải, món set lớp khác đổi mảnh), set có hình/Thần binh
+  theo lớp (SET_LOOKS, SET_ICONS, SETS.weapons). Kỹ năng theo lớp: CLASS_SKILLS trong data.js.
+  Tự đánh trùm theo sức mạnh thật (Game.bossOdds: thời gian trùm hạ mình / thời gian mình hạ trùm ≥1,5), tùy chọn
+  "Khi đủ mạnh / Luôn / Không" trong Cài đặt, rút lui khi máu <30% và hết bình; đánh xa thì thả diều trùm.
+  Xương Vương hạ xuống cấp 22. Hình đóng gói theo nhóm động tác (h_<bộ>, h_<bộ>_cast, h_<bộ>_shoot, h_staff, h_bow).
 - Bản 1 có: 1 lớp (Chiến Binh), 3 bản đồ (Rừng Xương Khô Lv1-10, Nghĩa Địa Cổ Lv10-20, Ngục Ma Ngưu Lv20-30), 8 loại quái + 3 trùm,
   6 độ hiếm, hiệu ứng đặc biệt (tê liệt, hút máu, chí mạng x3, sét lan, bất tử), 4 kỹ năng, cường hóa +15 (đá bảo hộ),
   2 set (Hắc Thiết, Huyết Long) + Thần binh cộng hưởng, mảnh set/ghép món, tự đánh, tự nhặt, tự phân giải, lưu game (localStorage).
@@ -73,8 +80,16 @@ File này được Claude Code tự đọc ở mọi phiên (web, desktop, CLI).
 - Đã đăng bản chơi thử (riêng tư, chỉ chủ dự án xem được): https://claude.ai/artifact/LrYDEY2i98Z4nSxiXvg8pi
   (slug a0c8504d-81df-45f3-8676-a268a242a8b3). Sửa code xong thì đăng lại bằng publish_files với slug này.
   Phương án khác: bật GitHub Pages cho repo (chưa làm, cần chủ dự án đồng ý).
-- Việc tiếp theo: chờ chủ dự án chơi thử và góp ý. Sau đó Bản 2 (thêm lớp nhân vật, thêm set, bản đồ), Bản 3 (APK).
+- Việc tiếp theo: chờ chủ dự án chơi thử và góp ý. Sau đó: thêm set, bản đồ; Bản 3 (APK).
 - Chưa làm: tự đổi bản đồ khi đủ cấp (người chơi tự chọn ở nút Bản đồ), âm thanh.
+
+### 2026-12-09 — Phiên build Bản 2 (3 lớp nhân vật + tự đánh trùm)
+- Chủ dự án hỏi "sao tự đánh không đánh boss" (do điều kiện theo cấp, trùm cao hơn cấp bản đồ) và "không cho chọn lớp à".
+  Đã đề xuất rồi chủ dự án nói "Làm đi" => đã làm (xem "Trạng thái dự án", mục Bản 2).
+- Giả lập 10 phút tự đánh mỗi lớp ở bản đồ 1: Chiến Binh ~400 quái, Pháp Sư ~550, Cung Thủ ~580, cả 3 lên cấp 15-16,
+  không chết, đều hạ trùm. Cấp 32 đồ Sử thi ở Ngục: cả 3 lớp hạ Ma Ngưu Vương ~30 giây. Chiến Binh hạ quái chậm hơn ~25%
+  vì phải chạy tới quái (đã bù: Công 1,15, chạy nhanh +12%, khiêu khích kéo quái xa 560), bù lại trâu nhất.
+- Chưa làm: nhân vật nữ (hình Flare có, thêm ~8-10MB), tự đổi bản đồ, âm thanh.
 
 ## Đề xuất game idle: "Tiệm Phở Nhà Mình" (chưa duyệt)
 - Từ gánh phở vỉa hè lên chuỗi phở toàn cầu. Màn hình dọc, chơi bằng chạm.

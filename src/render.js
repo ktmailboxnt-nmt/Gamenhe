@@ -1,7 +1,7 @@
 // Vẽ thế giới: nền, vật trang trí, nhân vật, quái, đồ rơi, hiệu ứng, số sát thương.
 import { frameAt, drawFrameRaw, drawFrameTint, drawTile, tileDef, drawIcon, animDur } from './assets.js';
 import { ctx, V, text, beam, ring, glowCircle, slashArc, bolt, shadowEllipse, FT } from './gfx.js';
-import { RAR, SETS, DEFAULT_LOOK, LAYER_OF, SLOTS, SET_COLOR } from './data.js';
+import { RAR, SETS, DEFAULT_LOOK, LAYER_OF, SLOTS, SET_COLOR, BASE } from './data.js';
 import { gdist } from './world.js';
 
 // Thứ tự lớp hình theo hướng nhìn (lấy từ hero_layers của Flare)
@@ -27,6 +27,7 @@ export function heroLooks(eq) {
     if (!it || !layer || !it.look) continue;
     L[layer] = it.look;
     if (it.set) tint[layer] = SETS[it.set];
+    else if (it.b && BASE[it.b] && BASE[it.b].tint) tint[layer] = { tint: BASE[it.b].tint, dark: BASE[it.b].dark || 1 };
   }
   return { L, tint };
 }
@@ -53,7 +54,7 @@ export function drawHeroAt(h, looks, aura, x, y, sc = 1, t = 0) {
   shadowEllipse(x, y, 30 * sc);
   const an = h.anim || 'stance';
   let at = h.at || 0;
-  if (an === 'swing' && h.swingDur) at = at * (animDur('longsword', 'swing') / h.swingDur);
+  if ((an === 'swing' || an === 'cast' || an === 'shoot') && h.swingDur) at = at * (animDur('default_chest', an) / h.swingDur);
   for (const layer of ORDER[(dir + 1) % 8]) {
     const key = looks.L[layer];
     if (!key) continue;
@@ -110,6 +111,17 @@ export function render(G, ui) {
       ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r, f.r * 0.5, 0, 0, 7); ctx.fill(); ctx.restore();
       ring(f.x, f.y, f.r, '#ff3030', 4, 0.9);
       ring(f.x, f.y, f.r * k, '#ff6060', 3, 0.9);
+    } else if (f.type === 'ice') {
+      ctx.save(); ctx.fillStyle = `rgba(120,200,255,${0.28 * (1 - k)})`;
+      ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r, f.r * 0.5, 0, 0, 7); ctx.fill(); ctx.restore();
+      ring(f.x, f.y, f.r * (0.5 + k * 0.5), '#bfe6ff', 5, 1 - k);
+      for (let n = 0; n < 8; n++) { const a = n * 0.785 + 0.3; glowCircle(f.x + Math.cos(a) * f.r * 0.6, f.y + Math.sin(a) * f.r * 0.3 - 20 * (1 - k), 22, 'rgba(170,225,255,0.85)', 1 - k); }
+    } else if (f.type === 'trap') {
+      ring(f.x, f.y, 40 + 10 * Math.sin(f.t * 20), '#ffb347', 4, 0.9);
+      ring(f.x, f.y, f.r * k, '#ff7a3a', 2, 0.6);
+    } else if (f.type === 'rain') {
+      ctx.save(); ctx.fillStyle = 'rgba(255,230,160,0.10)'; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r, f.r * 0.5, 0, 0, 7); ctx.fill(); ctx.restore();
+      ring(f.x, f.y, f.r, '#ffe08a', 2, 0.6);
     } else if (f.type === 'quake') {
       ring(f.x, f.y, f.r * (0.3 + k * 0.8), f.color || '#ffcf70', 8 * (1 - k), 1 - k);
       ring(f.x, f.y, f.r * (0.1 + k * 0.6), f.color || '#ffcf70', 4, 0.8 - k);
@@ -131,11 +143,12 @@ export function render(G, ui) {
   list.push({ y: h.y, hero: true });
   list.sort((a, b) => a.y - b.y);
   const looks = heroLooks(G.st.eq), aura = heroAura(G.stats, G.st.eq);
+  let occluded = false;
   for (const o of list) {
     if (o.d) {
       const d = o.d;
       let a = 1;
-      if (d.tall && d.y > h.y && d.y - h.y < 170 && Math.abs(d.x - h.x) < 90) a = 0.4;
+      if (d.tall && d.y > h.y && d.y - h.y < 300 && Math.abs(d.x - h.x) < 170) { a = 0.45; occluded = true; }
       ctx.globalAlpha = a;
       drawTile(ctx, G.world.set, d.id, d.x, d.y);
       ctx.globalAlpha = 1;
@@ -147,12 +160,26 @@ export function render(G, ui) {
     }
   }
 
+  // nhân vật bị cây che: vẽ lại mờ phía trên để luôn thấy
+  if (occluded) { ctx.globalAlpha = 0.55; drawHeroAt(h, looks, { maxPlus: 0, set: null, wings: false }, h.x, h.y, 1, G.t); ctx.globalAlpha = 1; }
+
   // đạn
   for (const p of G.proj) {
     if (p.kind === 'arrow') {
       ctx.save(); ctx.strokeStyle = '#e8d6b0'; ctx.lineWidth = 3; ctx.beginPath();
       const a = Math.atan2(p.vy, p.vx); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - Math.cos(a) * 26, p.y - Math.sin(a) * 26); ctx.stroke(); ctx.restore();
     } else { glowCircle(p.x, p.y, 26, 'rgba(185,140,255,0.9)'); glowCircle(p.x, p.y, 10, 'rgba(255,255,255,0.9)'); }
+  }
+
+  // đạn của nhân vật (vẽ cao hơn mặt đất 45)
+  for (const p of G.hproj) {
+    const y = p.y - 45;
+    if (p.kind === 'arrow') {
+      ctx.save(); ctx.strokeStyle = p.color || '#fff2c8'; ctx.lineWidth = 3; ctx.shadowColor = p.color || '#ffd27a'; ctx.shadowBlur = 8; ctx.beginPath();
+      ctx.moveTo(p.x, y); ctx.lineTo(p.x - Math.cos(p.ang) * 34, y - Math.sin(p.ang) * 17); ctx.stroke(); ctx.restore();
+    } else if (p.kind === 'fireball') {
+      glowCircle(p.x, y, 44, 'rgba(255,120,30,0.9)'); glowCircle(p.x, y, 16, 'rgba(255,240,180,1)');
+    } else { glowCircle(p.x, y, 30, p.color ? 'rgba(255,60,90,0.9)' : 'rgba(110,170,255,0.95)'); glowCircle(p.x, y, 10, 'rgba(255,255,255,0.95)'); }
   }
 
   // hiệu ứng trên không
@@ -176,6 +203,24 @@ export function render(G, ui) {
     } else if (f.type === 'burst') {
       glowCircle(f.x, f.y - 40, f.r * (0.4 + k), 'rgba(255,40,60,0.8)', 1 - k);
       ring(f.x, f.y, f.r * (0.3 + k), '#ff3a4a', 6, 1 - k);
+    } else if (f.type === 'meteor') {
+      const yy = f.y - 520 * (1 - k), xx = f.x + 160 * (1 - k);
+      glowCircle(xx, yy - 40, 60, 'rgba(255,110,20,0.9)'); glowCircle(xx, yy - 40, 22, 'rgba(255,240,190,1)');
+      ring(f.x, f.y, 120 * k, '#ff6a1a', 3, 0.8);
+    } else if (f.type === 'rain') {
+      ctx.save(); ctx.strokeStyle = 'rgba(255,236,180,0.9)'; ctx.lineWidth = 2;
+      for (let n = 0; n < 14; n++) {
+        const ph = (f.t * 3 + n * 0.37) % 1, a = n * 2.4, r = f.r * ((n * 0.61) % 1);
+        const x = f.x + Math.cos(a) * r, y = f.y + Math.sin(a) * r * 0.5 - 260 * (1 - ph);
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 6, y - 30); ctx.stroke();
+      }
+      ctx.restore();
+    } else if (f.type === 'line') {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+      for (const [w, c] of [[22, 'rgba(255,200,80,0.35)'], [8, 'rgba(255,240,190,0.9)']]) {
+        ctx.globalAlpha = 1 - k; ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(f.x1, f.y1); ctx.lineTo(f.x2, f.y2); ctx.stroke();
+      }
+      ctx.restore();
     } else if (f.type === 'pot') {
       for (let n = 0; n < 6; n++) glowCircle(f.x + Math.sin(n * 2 + f.t * 6) * 26, f.y - 30 - k * 90 - n * 8, 10, f.color, 1 - k);
     } else if (f.type === 'levelup') {
