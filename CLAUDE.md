@@ -22,3 +22,16 @@ File này được Claude Code tự đọc ở mọi phiên (web, desktop, CLI).
 ### 2026-12-09 — Phiên khởi tạo
 - Ghi nhận các quy tắc làm việc ở trên vào file này.
 - Chưa có việc nào khác. Đang chờ chủ dự án đưa yêu cầu tiếp theo.
+- Chủ dự án muốn một game chơi trên Android. Kỹ thuật đã đề xuất: HTML5 Canvas + JS dạng PWA
+  (chơi trên trình duyệt, thêm vào màn hình chính), sau đóng gói APK bằng Capacitor + GitHub Actions
+  (vì môi trường cloud chặn dl.google.com nên không tải được Android SDK ở đây).
+- Đề xuất 1 (bị thay): "Đèn Lồng Đêm Rằm" (tự bắn, né, chọn nâng cấp), "Thủ Thành Làng Tre", "Ghép Bánh Chưng".
+- Chủ dự án đổi sang muốn **game idle**. Đã đề xuất: **"Tiệm Phở Nhà Mình"** (ưu tiên),
+  "Chợ Nổi Miền Tây", "Vườn Lúa Thần". Chi tiết ở mục "Đề xuất game idle" dưới. CHƯA làm gì, chờ "làm đi".
+
+## Đề xuất game idle: "Tiệm Phở Nhà Mình" (chưa duyệt)
+- Từ gánh phở vỉa hè lên chuỗi phở toàn cầu. Màn hình dọc, chơi bằng chạm.
+- 8 hạng mục kinh doanh. Giá mua thứ n = giá gốc × 1,15^n. Mốc 25/50/100/200 nhân đôi thu nhập.
+- Thuê "quản lý" để hạng mục tự chạy. Thu nhập offline tối đa 8 giờ (tính theo thời điểm lưu).
+- Tái sinh "Truyền nghề": bí quyết gia truyền = floor(sqrt(tổng tiền kiếm được / 1e6)), mỗi bí quyết +2% thu nhập.
+- Có sự kiện khách VIP, nhiệm vụ hằng ngày, thành tựu. Mục tiêu: lần tái sinh đầu sau khoảng 30–45 phút.
