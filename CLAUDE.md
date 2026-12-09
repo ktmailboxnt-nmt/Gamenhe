@@ -31,7 +31,11 @@ File này được Claude Code tự đọc ở mọi phiên (web, desktop, CLI).
 - Chủ dự án chê idle "chán", muốn **game đánh nhau/đánh đám đông "như trên mạng"**. Đã hỏi rõ kiểu nào
   (đánh đấm stickman / chạy gom quân / một mình đánh cả đám) nhưng chưa có câu trả lời.
   Đã đề xuất **"Võ Sĩ Que" — stickman đánh đám đông** (gộp kiểu 1 và 3), phương án phụ: chạy gom quân.
-  Chi tiết ở mục "Đề xuất game đánh nhau". CHƯA làm gì, chờ "làm đi".
+  Chi tiết ở mục "Đề xuất game đánh nhau".
+- Chủ dự án gửi ảnh quảng cáo một game nhập vai kiểu "Truyền Kỳ" (góc nhìn chéo từ trên xuống, đánh quái rơi đồ,
+  đồ có chỉ số + hiệu ứng như tê liệt, số to, độ hiếm). => ĐÂY LÀ THỂ LOẠI CHỦ DỰ ÁN MUỐN.
+  Đã đề xuất game gốc cùng thể loại (KHÔNG sao chép tên/nhân vật/hình của game trong ảnh):
+  xem mục "Đề xuất game nhập vai rơi đồ" (ưu tiên hiện tại). CHƯA làm gì, chờ "làm đi".
 
 ## Đề xuất game idle: "Tiệm Phở Nhà Mình" (chưa duyệt)
 - Từ gánh phở vỉa hè lên chuỗi phở toàn cầu. Màn hình dọc, chơi bằng chạm.
@@ -42,7 +46,7 @@ File này được Claude Code tự đọc ở mọi phiên (web, desktop, CLI).
 - Bảng 8 hạng mục (giá gốc → thu nhập/giây): Gánh phở 5→1; Nồi nước dùng 60→6; Quầy quẩy & trà đá 720→40;
   Quán mặt tiền 8,6K→270; Bếp trung tâm 104K→1,8K; Nhà hàng 1,25M→12K; Chuỗi toàn quốc 15M→80K; Phở xuất khẩu 180M→540K.
 
-## Đề xuất game đánh nhau: "Võ Sĩ Que" (đang ưu tiên, chưa duyệt)
+## Đề xuất game đánh nhau: "Võ Sĩ Que" (đã bị thay, giữ để tham khảo)
 - Màn hình ngang, đi cảnh 2D (beat 'em up) kiểu stickman. Nút ảo: joystick trái; Đấm, Nhảy, Né, Chiêu bên phải.
 - Combo đấm 3 nhát, đá hất tung, đánh trên không, né có khung bất tử. Rung màn hình, dừng hình khi trúng đòn (hit-stop),
   ragdoll khi địch bay, số sát thương bay lên.
@@ -50,3 +54,19 @@ File này được Claude Code tự đọc ở mọi phiên (web, desktop, CLI).
 - Chế độ: Cốt truyện (3 khu × 10 màn), Sinh tồn (đợt vô tận, xếp hạng).
 - Tiền thưởng để nâng chỉ số, mở chiêu mới (đấm lửa, cước xoáy, nộ = chiêu cuối).
 - Kỹ thuật: HTML5 Canvas, hình người que vẽ bằng code + hoạt ảnh xương (tự làm), PWA rồi đóng APK qua GitHub Actions.
+
+## Đề xuất game nhập vai rơi đồ — tên tạm "Huyết Chiến Giang Hồ" (ƯU TIÊN HIỆN TẠI, chưa duyệt)
+- Màn hình dọc, góc nhìn chéo 2D. Joystick trái, nút đánh + 3 kỹ năng phải. Nút "Tự đánh" (tự tìm quái, tự nhặt đồ).
+- 10 ô trang bị: vũ khí, mũ, áo, đai, giày, dây chuyền, 2 nhẫn, 2 vòng tay.
+- Độ hiếm (tỉ lệ rơi khi rơi đồ): Thường trắng 70%, Tốt xanh lá 20%, Hiếm xanh dương 7%, Sử thi tím 2,5%,
+  Huyền thoại cam 0,5%; Tối thượng đỏ chỉ trùm rơi (1%). Số dòng chỉ số phụ: 0/1/2/3/4/5.
+  Huyền thoại trở lên có 1 hiệu ứng đặc biệt (tê liệt 1s, hút máu, chí mạng x3, sét lan, bất tử 2s…).
+- Cường hóa +1..+15: +1..+5 chắc chắn thành công; +6 80%, +7 70%, +8 60%, +9 50%, +10 40%, +11 30%, +12 25%,
+  +13 20%, +14 15%, +15 10%. Từ +10 thất bại bị tụt 1 cấp (có đá bảo hộ). Mỗi cấp +8% chỉ số gốc.
+- Sát thương = Công × (0,9..1,1) − Thủ × 0,5, tối thiểu 1. Chí mạng ×2 (mặc định).
+- Bản đồ theo cấp (1–60), mỗi bản đồ có trùm hồi sinh 5 phút. Vé bí cảnh: tỉ lệ rơi ×2 trong 10 phút.
+- 3 lớp nhân vật: Võ Tướng (cận chiến), Pháp Sư (phép diện rộng), Cung Thủ (đánh xa).
+- Hiệu ứng: cột sáng theo màu độ hiếm khi rơi đồ, số sát thương to, rung màn hình, thông báo khi rơi đồ xịn.
+- Hình vẽ bằng code (nhân vật chibi đơn giản + hiệu ứng phát sáng); sau có thể thay bằng ảnh nhân vật thật.
+- Lộ trình: Bản 1 = 1 lớp (Võ Tướng), 2 bản đồ, 6 quái + 1 trùm, rơi đồ 6 độ hiếm, túi đồ, mặc đồ, cường hóa,
+  tự đánh, lưu game. Bản 2 = 3 lớp, kỹ năng, thêm bản đồ, hiệu ứng đặc biệt, phân giải đồ. Bản 3 = APK.
