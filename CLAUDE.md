@@ -99,8 +99,13 @@ File này được Claude Code tự đọc ở mọi phiên (web, desktop, CLI).
   (bỏ Đai + 2 Vòng tay của đề xuất cũ). Set giáp = 5 món nhìn thấy trên người (Mũ, Áo, Găng, Quần, Giày).
 - Hiển thị: mặc món nào hiện món đó trên nhân vật (Mũ, Áo, Găng, Quần, Giày, Vũ khí, Khiên là các lớp hình riêng).
   Tháo ra thì hiện áo vải mặc định (default_*), không mũ thì hiện tóc (head_short). Trang sức không hiện hình,
-  chỉ thêm hiệu ứng sáng. Bộ hình chỉ có 4 kiểu giáp (vải, da, xích, tấm) + vũ khí: kiếm dài, đại kiếm, dao găm;
-  khiên: buckler, iron_buckler, kite_shield, shield => mỗi set = 1 kiểu giáp + màu riêng (+ hào quang khi đủ bộ).
+  chỉ thêm hiệu ứng sáng.
+- ĐÃ KIỂM TRA KỸ bộ hình Flare (animations/avatar/male/*.txt): 5 kiểu giáp = vải (cloth_*), da (leather_*),
+  áo choàng phép (mage_vest/hood/skirt/boots/sleeves), xích (chain_*), tấm (plate_*); 14 vũ khí = dagger, shortsword,
+  longsword, greatsword, mace, club, staff, greatstaff, wand, rod, shortbow, longbow, greatbow, slingshot;
+  4 khiên; có cả nhân vật NỮ (avatar/female). Mỗi lớp ~300 khung hình (8 hướng x 8 động tác) => KHÔNG tự vẽ
+  thêm kiểu giáp mới bằng tay được. Cách làm thêm: trộn kiểu giáp từng món + màu riêng + hiệu ứng vẽ bằng code
+  (hào quang, cánh ánh sáng, hạt bay, vũ khí phát sáng/vệt lửa). Hoặc chủ dự án cung cấp/mua bộ hình cùng định dạng.
 - Mốc kích hoạt: 2 / 3 / 5 món. Mặc thêm "Thần binh" đúng set => "Cộng hưởng" (tính năng mới, đổi hiệu ứng kỹ năng).
   Mỗi set có màu giáp + hào quang riêng (tô màu sẵn bộ hình lúc tải game, không tốn hiệu năng).
 - 8 set giáp:
