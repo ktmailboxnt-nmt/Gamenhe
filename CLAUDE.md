@@ -107,6 +107,17 @@ File này được Claude Code tự đọc ở mọi phiên (web, desktop, CLI).
 - Đã sửa sau giả lập: Ma Hóa + cộng hưởng kéo dài vô hạn (giới hạn +15 giây), vừa chết thì tự đánh chỉ quay lại trùm khi chắc thắng (≥2); máu mỏng bị Dậm Đất gần chết thì không tự đánh trùm.
 - Việc tiếp theo: chờ chủ dự án chơi thử, góp ý cân bằng. Sau đó Bản 4 = APK (Capacitor + GitHub Actions).
 
+### 2026-12-10 — Góp ý sau khi chơi Bản 3: "cày không cần up đồ vẫn mạnh, game nhạt"
+- Đã kiểm tra bằng số (script tạm): đồ TRẮNG cùng cấp đã hạ quái thường 1 đòn (0,94 đòn) và đứng chịu 1 quái ~8 phút;
+  Tím +10 cũng chỉ 1 đòn => nâng đồ không thấy khác. Nguyên nhân: (1) quái lên cấp theo người chơi (monsterLevel) nên không
+  bao giờ có "tường"; (2) công thức trừ thẳng Công − Thủ×0,5 (sàn 10%) làm giáp gần như miễn sát thương; (3) quái quá yếu so
+  với đồ (máu 45×P); (4) độ hiếm chỉ ×1–×2,1, cường hóa +8%/cấp < 1 cấp nhân vật (+12%).
+- Đã đề xuất (CHƯA LÀM, chờ "làm đi"): Phần A sửa lõi (quái cấp cố định theo bản đồ + Lực chiến đề nghị, công thức giảm
+  sát thương theo tỉ lệ, quái mạnh lên, giãn độ hiếm, cường hóa +10%/cấp kèm kế thừa) và Phần B thêm nội dung
+  (Tháp Thử Thách, Phó bản theo lượt, nhiệm vụ ngày + thành tựu, khảm ngọc/tẩy luyện, tinh anh có thuộc tính, quái vàng,
+  thu nhập offline, nâng cấp kỹ năng). Chi tiết trong câu trả lời phiên này; tóm tắt số mục tiêu: trắng 4 đòn/quái,
+  tím 2 đòn, tím+10 1 đòn; trùm: trắng không nổi, tím ~90 giây, tím+10+set ~40 giây.
+
 ## Đề xuất game idle: "Tiệm Phở Nhà Mình" (chưa duyệt)
 - Từ gánh phở vỉa hè lên chuỗi phở toàn cầu. Màn hình dọc, chơi bằng chạm.
 - 8 hạng mục kinh doanh. Giá mua thứ n = giá gốc × 1,15^n. Mốc 25/50/100/200 nhân đôi thu nhập.
